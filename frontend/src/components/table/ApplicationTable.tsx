@@ -63,12 +63,14 @@ export default function ApplicationTable({ applications, onEdit }: Props) {
               </td>
               <td className="py-3 text-right">
                 <button
+                  aria-label={`${app.company_name} 수정`}
                   className="text-gray-400 hover:text-indigo-600 text-xs mr-3 transition-colors"
                   onClick={(e) => { e.stopPropagation(); onEdit(app); }}
                 >
                   수정
                 </button>
                 <button
+                  aria-label={`${app.company_name} 삭제`}
                   className="text-gray-400 hover:text-red-500 text-xs transition-colors"
                   onClick={(e) => { e.stopPropagation(); handleDelete(app); }}
                 >
