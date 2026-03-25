@@ -3,3 +3,12 @@ __pycache__/
 .venv/
 career.db
 .env
+
+# Testing & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE
+.idea/
+.vscode/
