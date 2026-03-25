@@ -1,7 +1,7 @@
 // frontend/src/components/applications/ApplicationForm.tsx
-import { Fragment, useState } from "react";
+import { Fragment, useState, useEffect } from "react";
 import { Dialog, DialogPanel, DialogTitle, Transition, TransitionChild } from "@headlessui/react";
-import type { Application, ApplicationCreate } from "../../types";
+import type { Application } from "../../types";
 import { useApplicationStore } from "../../store/applicationStore";
 import toast from "react-hot-toast";
 
@@ -11,16 +11,25 @@ interface Props {
   editTarget?: Application;
 }
 
-const today = new Date().toISOString().split("T")[0];
-
 export default function ApplicationForm({ isOpen, onClose, editTarget }: Props) {
   const { createApplication, updateApplication } = useApplicationStore();
   const [form, setForm] = useState({
     company_name: editTarget?.company_name ?? "",
     position: editTarget?.position ?? "",
-    apply_date: editTarget?.apply_date ?? today,
+    apply_date: editTarget?.apply_date ?? new Date().toISOString().split("T")[0],
     job_url: editTarget?.job_url ?? "",
   });
+
+  useEffect(() => {
+    if (isOpen) {
+      setForm({
+        company_name: editTarget?.company_name ?? "",
+        position: editTarget?.position ?? "",
+        apply_date: editTarget?.apply_date ?? new Date().toISOString().split("T")[0],
+        job_url: editTarget?.job_url ?? "",
+      });
+    }
+  }, [isOpen, editTarget]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,11 +38,12 @@ export default function ApplicationForm({ isOpen, onClose, editTarget }: Props) 
         await updateApplication(editTarget.id, form);
         toast.success("수정되었습니다");
       } else {
-        await createApplication(form as ApplicationCreate);
+        await createApplication(form);
         toast.success("지원 내역이 추가되었습니다");
       }
       onClose();
-    } catch {
+    } catch (err) {
+      console.error("Failed to save application:", err);
       toast.error("저장에 실패했습니다");
     }
   };
