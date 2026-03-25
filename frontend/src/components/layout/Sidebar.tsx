@@ -9,7 +9,7 @@ export default function Sidebar() {
   return (
     <aside className="w-56 bg-gray-900 text-white flex flex-col py-6 px-4 shrink-0">
       <div className="text-lg font-bold text-indigo-400 mb-8 px-2">Career Manager</div>
-      <nav className="flex flex-col gap-1">
+      <nav aria-label="Main navigation" className="flex flex-col gap-1">
         {navItems.map((item) => (
           <NavLink
             key={item.to}
@@ -23,7 +23,7 @@ export default function Sidebar() {
               }`
             }
           >
-            <span>{item.icon}</span>
+            <span aria-hidden="true">{item.icon}</span>
             {item.label}
           </NavLink>
         ))}
