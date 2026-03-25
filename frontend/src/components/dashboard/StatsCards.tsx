@@ -16,7 +16,7 @@ export default function StatsCards({ stats }: Props) {
       <div className="grid grid-cols-2 gap-3">
         {STAGES.map((stage) => (
           <div key={stage} className="bg-white rounded-xl border border-gray-200 p-3">
-            <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${STAGE_COLORS[stage as Stage]}`}>
+            <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${STAGE_COLORS[stage]}`}>
               {stage}
             </span>
             <p className="text-xl font-semibold text-gray-900 mt-2">

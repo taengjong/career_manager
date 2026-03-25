@@ -17,9 +17,9 @@ export default function RecentActivity({ activity }: Props) {
         <p className="text-sm text-gray-400">최근 활동이 없습니다</p>
       ) : (
         <ul className="flex flex-col gap-3">
-          {activity.map((item, idx) => (
+          {activity.map((item) => (
             <li
-              key={idx}
+              key={`${item.application_id}-${item.timestamp}`}
               className="flex items-start gap-3 cursor-pointer hover:bg-gray-50 rounded-lg p-2 -mx-2 transition-colors"
               onClick={() => navigate(`/applications/${item.application_id}`)}
             >
