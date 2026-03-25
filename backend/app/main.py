@@ -1,8 +1,8 @@
-# backend/app/main.py
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import engine, Base
-import app.models  # noqa: F401 — 모델 등록
+import app.models  # noqa: F401
+from app.routers import applications
 
 Base.metadata.create_all(bind=engine)
 
@@ -15,6 +15,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(applications.router)
 
 
 @app.get("/health")
