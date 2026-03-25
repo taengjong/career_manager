@@ -14,12 +14,14 @@ export default function MarkdownEditor({ applicationId, initialValue }: Props) {
   const [savedValue, setSavedValue] = useState(initialValue ?? "");
   const [isSaving, setIsSaving] = useState(false);
 
-  useEffect(() => {
-    setValue(initialValue ?? "");
-    setSavedValue(initialValue ?? "");
-  }, [initialValue]);
-
   const isDirty = value !== savedValue;
+
+  useEffect(() => {
+    if (!isDirty) {
+      setValue(initialValue ?? "");
+      setSavedValue(initialValue ?? "");
+    }
+  }, [initialValue]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSave = async () => {
     setIsSaving(true);
