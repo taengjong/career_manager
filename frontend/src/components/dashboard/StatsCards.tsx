@@ -1,5 +1,5 @@
 // frontend/src/components/dashboard/StatsCards.tsx
-import type { DashboardStats, Stage } from "../../types";
+import type { DashboardStats } from "../../types";
 import { STAGES, STAGE_COLORS } from "../../types";
 
 interface Props {
