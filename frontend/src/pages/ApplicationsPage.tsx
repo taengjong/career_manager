@@ -1,3 +1,84 @@
+// frontend/src/pages/ApplicationsPage.tsx
+import { useEffect, useState } from "react";
+import { TabGroup, TabList, Tab, TabPanels, TabPanel } from "@headlessui/react";
+import { useApplicationStore } from "../store/applicationStore";
+import KanbanBoard from "../components/kanban/KanbanBoard";
+import ApplicationTable from "../components/table/ApplicationTable";
+import ApplicationForm from "../components/applications/ApplicationForm";
+import type { Application } from "../types";
+
 export default function ApplicationsPage() {
-  return <div className="p-6"><h1 className="text-2xl font-bold">지원 현황</h1></div>;
+  const { applications, fetchApplications, isLoading } = useApplicationStore();
+  const [formOpen, setFormOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState<Application | undefined>(undefined);
+
+  useEffect(() => {
+    fetchApplications();
+  }, [fetchApplications]);
+
+  const openCreate = () => {
+    setEditTarget(undefined);
+    setFormOpen(true);
+  };
+
+  const openEdit = (app: Application) => {
+    setEditTarget(app);
+    setFormOpen(true);
+  };
+
+  return (
+    <div className="p-6">
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-bold text-gray-900">지원 현황</h1>
+        <button
+          onClick={openCreate}
+          className="px-4 py-2 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700 transition-colors"
+        >
+          + 새 지원 추가
+        </button>
+      </div>
+
+      <TabGroup>
+        <TabList className="flex gap-1 bg-gray-100 p-1 rounded-lg w-fit mb-6">
+          {["칸반", "테이블"].map((label) => (
+            <Tab
+              key={label}
+              className={({ selected }: { selected: boolean }) =>
+                `px-4 py-1.5 text-sm rounded-md transition-colors ${
+                  selected
+                    ? "bg-white text-gray-900 shadow-sm font-medium"
+                    : "text-gray-500 hover:text-gray-700"
+                }`
+              }
+            >
+              {label}
+            </Tab>
+          ))}
+        </TabList>
+
+        <TabPanels>
+          <TabPanel>
+            {isLoading ? (
+              <div className="text-center py-16 text-gray-400">불러오는 중...</div>
+            ) : (
+              <KanbanBoard applications={applications} />
+            )}
+          </TabPanel>
+          <TabPanel>
+            {isLoading ? (
+              <div className="text-center py-16 text-gray-400">불러오는 중...</div>
+            ) : (
+              <ApplicationTable applications={applications} onEdit={openEdit} />
+            )}
+          </TabPanel>
+        </TabPanels>
+      </TabGroup>
+
+      <ApplicationForm
+        isOpen={formOpen}
+        onClose={() => setFormOpen(false)}
+        editTarget={editTarget}
+      />
+    </div>
+  );
 }
