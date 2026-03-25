@@ -11,12 +11,12 @@ class Application(Base):
     __tablename__ = "applications"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    company_name: Mapped[str] = mapped_column(String, nullable=False)
-    position: Mapped[str] = mapped_column(String, nullable=False)
-    apply_date: Mapped[date] = mapped_column(Date, nullable=False)
-    current_stage: Mapped[str] = mapped_column(String, nullable=False, default="서류준비")
-    job_url: Mapped[str | None] = mapped_column(Text, nullable=True)
-    notes_markdown: Mapped[str | None] = mapped_column(Text, nullable=True)
+    company_name: Mapped[str] = mapped_column(String)
+    position: Mapped[str] = mapped_column(String)
+    apply_date: Mapped[date] = mapped_column(Date)
+    current_stage: Mapped[str] = mapped_column(String, default="서류준비")
+    job_url: Mapped[str | None] = mapped_column(Text)
+    notes_markdown: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), onupdate=func.now()
