@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import engine, Base
 import app.models  # noqa: F401
-from app.routers import applications
+from app.routers import applications, dashboard
 
 Base.metadata.create_all(bind=engine)
 
@@ -17,6 +17,7 @@ app.add_middleware(
 )
 
 app.include_router(applications.router)
+app.include_router(dashboard.router)
 
 
 @app.get("/health")
