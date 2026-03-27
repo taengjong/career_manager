@@ -5,12 +5,17 @@ import { useApplicationStore } from "../store/applicationStore";
 import KanbanBoard from "../components/kanban/KanbanBoard";
 import ApplicationTable from "../components/table/ApplicationTable";
 import ApplicationForm from "../components/applications/ApplicationForm";
-import type { Application } from "../types";
+import type { Application, ApplicationStatus } from "../types";
 
 export default function ApplicationsPage() {
   const { applications, fetchApplications, isLoading } = useApplicationStore();
   const [formOpen, setFormOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Application | undefined>(undefined);
+  const [statusFilter, setStatusFilter] = useState<ApplicationStatus | "전체">("전체");
+
+  const filteredApplications = statusFilter === "전체"
+    ? applications
+    : applications.filter((a) => a.status === statusFilter);
 
   useEffect(() => {
     fetchApplications();
@@ -68,7 +73,12 @@ export default function ApplicationsPage() {
             {isLoading ? (
               <div className="text-center py-16 text-gray-400">불러오는 중...</div>
             ) : (
-              <ApplicationTable applications={applications} onEdit={openEdit} />
+              <ApplicationTable
+                applications={filteredApplications}
+                onEdit={openEdit}
+                statusFilter={statusFilter}
+                onStatusFilter={setStatusFilter}
+              />
             )}
           </TabPanel>
         </TabPanels>

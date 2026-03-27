@@ -1,6 +1,7 @@
 // frontend/src/components/table/ApplicationTable.tsx
 import { useNavigate } from "react-router-dom";
-import type { Application } from "../../types";
+import type { Application, ApplicationStatus } from "../../types";
+import { APPLICATION_STATUSES } from "../../types";
 import StageBadge from "../applications/StageBadge";
 import { format } from "date-fns";
 import { ko } from "date-fns/locale";
@@ -10,9 +11,11 @@ import toast from "react-hot-toast";
 interface Props {
   applications: Application[];
   onEdit: (app: Application) => void;
+  statusFilter: ApplicationStatus | "전체";
+  onStatusFilter: (s: ApplicationStatus | "전체") => void;
 }
 
-export default function ApplicationTable({ applications, onEdit }: Props) {
+export default function ApplicationTable({ applications, onEdit, statusFilter, onStatusFilter }: Props) {
   const navigate = useNavigate();
   const { deleteApplication } = useApplicationStore();
 
@@ -26,61 +29,82 @@ export default function ApplicationTable({ applications, onEdit }: Props) {
     }
   };
 
-  if (applications.length === 0) {
-    return (
-      <div className="text-center py-16 text-gray-400">
-        <p className="text-lg">지원 내역이 없습니다</p>
-      </div>
-    );
-  }
-
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b border-gray-200 text-left text-gray-500">
-            <th className="pb-3 font-medium">회사명</th>
-            <th className="pb-3 font-medium">포지션</th>
-            <th className="pb-3 font-medium">단계</th>
-            <th className="pb-3 font-medium">지원일</th>
-            <th className="pb-3 font-medium"></th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-gray-100">
-          {applications.map((app) => (
-            <tr
-              key={app.id}
-              className="hover:bg-gray-50 cursor-pointer transition-colors"
-              onClick={() => navigate(`/applications/${app.id}`)}
-            >
-              <td className="py-3 font-medium text-gray-900">{app.company_name}</td>
-              <td className="py-3 text-gray-600">{app.position}</td>
-              <td className="py-3">
-                <StageBadge stage={app.current_stage} />
-              </td>
-              <td className="py-3 text-gray-500">
-                {format(new Date(app.apply_date), "yyyy.MM.dd", { locale: ko })}
-              </td>
-              <td className="py-3 text-right">
-                <button
-                  aria-label={`${app.company_name} 수정`}
-                  className="text-gray-400 hover:text-indigo-600 text-xs mr-3 transition-colors"
-                  onClick={(e) => { e.stopPropagation(); onEdit(app); }}
+    <div>
+      {/* Filter */}
+      <div className="flex gap-2 mb-4">
+        {(["전체", ...APPLICATION_STATUSES] as const).map((s) => (
+          <button
+            key={s}
+            onClick={() => onStatusFilter(s)}
+            className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${
+              statusFilter === s
+                ? "border-indigo-600 bg-indigo-50 text-indigo-700 font-medium"
+                : "border-gray-200 text-gray-500 hover:border-gray-400"
+            }`}
+          >
+            {s}
+          </button>
+        ))}
+      </div>
+
+      {applications.length === 0 ? (
+        <div className="text-center py-16 text-gray-400">
+          <p className="text-lg">지원 내역이 없습니다</p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-gray-200 text-left text-gray-500">
+                <th className="pb-3 font-medium">회사명</th>
+                <th className="pb-3 font-medium">포지션</th>
+                <th className="pb-3 font-medium">현재 단계</th>
+                <th className="pb-3 font-medium">상태</th>
+                <th className="pb-3 font-medium">지원일</th>
+                <th className="pb-3 font-medium"></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {applications.map((app) => (
+                <tr
+                  key={app.id}
+                  className="hover:bg-gray-50 cursor-pointer transition-colors"
+                  onClick={() => navigate(`/applications/${app.id}`)}
                 >
-                  수정
-                </button>
-                <button
-                  aria-label={`${app.company_name} 삭제`}
-                  className="text-gray-400 hover:text-red-500 text-xs transition-colors"
-                  onClick={(e) => { e.stopPropagation(); handleDelete(app); }}
-                >
-                  삭제
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                  <td className="py-3 font-medium text-gray-900">{app.company_name}</td>
+                  <td className="py-3 text-gray-600">{app.position}</td>
+                  <td className="py-3">
+                    <StageBadge label={app.current_stage_name ?? "—"} />
+                  </td>
+                  <td className="py-3">
+                    <StageBadge label={app.status} status={app.status} />
+                  </td>
+                  <td className="py-3 text-gray-500">
+                    {format(new Date(app.apply_date), "yyyy.MM.dd", { locale: ko })}
+                  </td>
+                  <td className="py-3 text-right">
+                    <button
+                      aria-label={`${app.company_name} 수정`}
+                      className="text-gray-400 hover:text-indigo-600 text-xs mr-3 transition-colors"
+                      onClick={(e) => { e.stopPropagation(); onEdit(app); }}
+                    >
+                      수정
+                    </button>
+                    <button
+                      aria-label={`${app.company_name} 삭제`}
+                      className="text-gray-400 hover:text-red-500 text-xs transition-colors"
+                      onClick={(e) => { e.stopPropagation(); handleDelete(app); }}
+                    >
+                      삭제
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

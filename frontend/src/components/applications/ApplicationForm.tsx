@@ -1,7 +1,8 @@
 // frontend/src/components/applications/ApplicationForm.tsx
 import { Fragment, useState, useEffect } from "react";
 import { Dialog, DialogPanel, DialogTitle, Transition, TransitionChild } from "@headlessui/react";
-import type { Application } from "../../types";
+import type { Application, ApplicationStatus } from "../../types";
+import { APPLICATION_STATUSES } from "../../types";
 import { useApplicationStore } from "../../store/applicationStore";
 import toast from "react-hot-toast";
 
@@ -13,6 +14,7 @@ interface Props {
 
 export default function ApplicationForm({ isOpen, onClose, editTarget }: Props) {
   const { createApplication, updateApplication } = useApplicationStore();
+  const [editStatus, setEditStatus] = useState<ApplicationStatus>(editTarget?.status ?? "진행중");
   const [form, setForm] = useState({
     company_name: editTarget?.company_name ?? "",
     position: editTarget?.position ?? "",
@@ -28,6 +30,7 @@ export default function ApplicationForm({ isOpen, onClose, editTarget }: Props) 
         apply_date: editTarget?.apply_date ?? new Date().toISOString().split("T")[0],
         job_url: editTarget?.job_url ?? "",
       });
+      setEditStatus(editTarget?.status ?? "진행중");
     }
   }, [isOpen, editTarget]);
 
@@ -35,7 +38,7 @@ export default function ApplicationForm({ isOpen, onClose, editTarget }: Props) 
     e.preventDefault();
     try {
       if (editTarget) {
-        await updateApplication(editTarget.id, form);
+        await updateApplication(editTarget.id, { ...form, status: editStatus });
         toast.success("수정되었습니다");
       } else {
         await createApplication(form);
@@ -107,6 +110,20 @@ export default function ApplicationForm({ isOpen, onClose, editTarget }: Props) 
                     placeholder="https://..."
                   />
                 </div>
+                {editTarget && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">상태</label>
+                    <select
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      value={editStatus}
+                      onChange={(e) => setEditStatus(e.target.value as ApplicationStatus)}
+                    >
+                      {APPLICATION_STATUSES.map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 <div className="flex justify-end gap-3 pt-2">
                   <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-lg">
                     취소
