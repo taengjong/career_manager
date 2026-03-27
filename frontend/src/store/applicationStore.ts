@@ -1,16 +1,17 @@
 // frontend/src/store/applicationStore.ts
 import { create } from "zustand";
-import type { Application, ApplicationCreate, ApplicationUpdate, StageTransition, Stage } from "../types";
+import type { Application, ApplicationCreate, ApplicationUpdate, StageTransition, StatusUpdate } from "../types";
 import { api } from "../api/applications";
 
 interface ApplicationStore {
   applications: Application[];
   isLoading: boolean;
-  fetchApplications: (params?: { stage?: string; search?: string }) => Promise<void>;
+  fetchApplications: (params?: { status?: string; search?: string }) => Promise<void>;
   createApplication: (data: ApplicationCreate) => Promise<Application>;
   updateApplication: (id: number, data: ApplicationUpdate) => Promise<void>;
   deleteApplication: (id: number) => Promise<void>;
-  transitionStage: (id: number, data: StageTransition) => Promise<void>;
+  transitionStage: (id: number, data: StageTransition, stageName: string) => Promise<void>;
+  updateStatus: (id: number, data: StatusUpdate) => Promise<void>;
   saveNotes: (id: number, notes_markdown: string) => Promise<void>;
 }
 
@@ -48,11 +49,13 @@ export const useApplicationStore = create<ApplicationStore>((set, get) => ({
     }));
   },
 
-  transitionStage: async (id, data) => {
-    // 낙관적 업데이트
+  transitionStage: async (id, data, stageName) => {
+    // Optimistic update
     set((state) => ({
       applications: state.applications.map((a) =>
-        a.id === id ? { ...a, current_stage: data.stage as Stage } : a
+        a.id === id
+          ? { ...a, current_stage_id: data.stage_id, current_stage_name: stageName }
+          : a
       ),
     }));
     try {
@@ -61,9 +64,15 @@ export const useApplicationStore = create<ApplicationStore>((set, get) => ({
         applications: state.applications.map((a) => (a.id === id ? updated : a)),
       }));
     } catch {
-      // 실패 시 목록 재조회
       get().fetchApplications();
     }
+  },
+
+  updateStatus: async (id, data) => {
+    const updated = await api.updateStatus(id, data);
+    set((state) => ({
+      applications: state.applications.map((a) => (a.id === id ? updated : a)),
+    }));
   },
 
   saveNotes: async (id, notes_markdown) => {
