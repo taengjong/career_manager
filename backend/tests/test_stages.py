@@ -121,3 +121,59 @@ def test_reorder_with_missing_ids_raises(db):
     partial_ids = [s.id for s in stages[:2]]  # missing 2
     with pytest.raises(ValueError, match="모든 단계"):
         stage_crud.reorder_stages(db, app.id, partial_ids)
+
+
+from app.crud.applications import create_application, transition_stage, update_status, get_dashboard_stats
+from app.schemas.application import ApplicationCreate
+from app.schemas.stage_history import StageTransition
+from app.schemas.application import StatusUpdate
+
+
+def test_create_application_generates_default_stages(db):
+    data = ApplicationCreate(company_name="라인", position="백엔드", apply_date="2026-03-01")
+    app = create_application(db, data)
+    assert len(app.stages) == 4
+    assert app.stages[0].name == "서류"
+    assert app.current_stage_id == app.stages[0].id
+    assert app.status == "진행중"
+
+
+def test_transition_stage_uses_stage_id(db):
+    data = ApplicationCreate(company_name="네이버", position="프론트", apply_date="2026-03-01")
+    app = create_application(db, data)
+    second_stage = app.stages[1]
+    updated = transition_stage(db, app.id, StageTransition(
+        stage_id=second_stage.id, entered_at="2026-03-10"
+    ))
+    assert updated.current_stage_id == second_stage.id
+
+
+def test_update_status_to_탈락(db):
+    data = ApplicationCreate(company_name="당근", position="iOS", apply_date="2026-03-01")
+    app = create_application(db, data)
+    updated = update_status(db, app.id, StatusUpdate(status="탈락", rejection_reason="서류 탈락"))
+    assert updated.status == "탈락"
+    assert updated.rejection_reason == "서류 탈락"
+    assert updated.current_stage_id is not None  # stage preserved on rejection
+
+
+def test_update_status_합격_to_탈락_is_allowed(db):
+    """합격→탈락 is a permitted transition (only 합격/탈락→진행중 is blocked)."""
+    data = ApplicationCreate(company_name="배민", position="백엔드", apply_date="2026-03-01")
+    app = create_application(db, data)
+    update_status(db, app.id, StatusUpdate(status="합격"))
+    # 합격→탈락 must NOT raise
+    result = update_status(db, app.id, StatusUpdate(status="탈락", rejection_reason="처우 협의 결렬"))
+    assert result.status == "탈락"
+
+
+def test_dashboard_by_status(db):
+    data1 = ApplicationCreate(company_name="A", position="BE", apply_date="2026-03-01")
+    data2 = ApplicationCreate(company_name="B", position="FE", apply_date="2026-03-01")
+    app1 = create_application(db, data1)
+    create_application(db, data2)
+    update_status(db, app1.id, StatusUpdate(status="합격"))
+    stats = get_dashboard_stats(db)
+    assert "by_status" in stats
+    assert stats["by_status"]["합격"] == 1
+    assert stats["by_status"]["진행중"] == 1

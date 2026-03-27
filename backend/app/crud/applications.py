@@ -2,16 +2,26 @@
 from datetime import date, timedelta
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, func
-from app.models.application import Application, STAGES
+from app.models.application import Application, APPLICATION_STATUSES
+from app.models.application_stage import ApplicationStage
 from app.models.stage_history import StageHistory
-from app.schemas.application import ApplicationCreate, ApplicationUpdate
+from app.schemas.application import ApplicationCreate, ApplicationUpdate, StatusUpdate
 from app.schemas.stage_history import StageTransition
+from app.crud.stages import create_default_stages
 
 
-def get_applications(db: Session, stage: str | None = None, search: str | None = None):
+def _current_stage_name(app: Application) -> str | None:
+    if app.current_stage_id is None:
+        return None
+    if app.current_stage:
+        return app.current_stage.name
+    return None
+
+
+def get_applications(db: Session, status: str | None = None, search: str | None = None):
     q = db.query(Application)
-    if stage:
-        q = q.filter(Application.current_stage == stage)
+    if status:
+        q = q.filter(Application.status == status)
     if search:
         pattern = f"%{search}%"
         q = q.filter(
@@ -28,13 +38,21 @@ def get_application(db: Session, app_id: int) -> Application | None:
 
 
 def create_application(db: Session, data: ApplicationCreate) -> Application:
-    application = Application(**data.model_dump())
+    application = Application(
+        **data.model_dump(),
+        status="진행중",
+        current_stage_id=None,
+    )
     db.add(application)
     db.flush()
-    # 최초 단계 히스토리 자동 생성
+    # Create default stages
+    stages = create_default_stages(db, application.id)
+    # Set current stage to "서류" (first default stage)
+    application.current_stage_id = stages[0].id
+    # Initial stage history
     history = StageHistory(
         application_id=application.id,
-        stage=application.current_stage,
+        stage_id=stages[0].id,
         entered_at=application.apply_date,
     )
     db.add(history)
@@ -67,14 +85,32 @@ def transition_stage(db: Session, app_id: int, data: StageTransition) -> Applica
     application = get_application(db, app_id)
     if not application:
         return None
-    application.current_stage = data.stage
+    application.current_stage_id = data.stage_id
     history = StageHistory(
         application_id=app_id,
-        stage=data.stage,
+        stage_id=data.stage_id,
         entered_at=data.entered_at,
         memo=data.memo,
     )
     db.add(history)
+    db.commit()
+    db.refresh(application)
+    return application
+
+
+def update_status(db: Session, app_id: int, data: StatusUpdate) -> Application | None:
+    application = get_application(db, app_id)
+    if not application:
+        return None
+    # Block 합격→진행중 and 탈락→진행중 (only via ApplicationUpdate / admin path)
+    # 합격↔탈락 and 진행중→any are allowed here
+    if application.status in ("합격", "탈락") and data.status not in ("합격", "탈락"):
+        raise ValueError("역전환: 합격/탈락에서 진행중으로 변경하려면 수정 폼을 사용하세요")
+    application.status = data.status
+    if data.status == "탈락":
+        application.rejection_reason = data.rejection_reason
+    elif data.status == "합격":
+        application.rejection_reason = None
     db.commit()
     db.refresh(application)
     return application
@@ -93,23 +129,30 @@ def update_notes(db: Session, app_id: int, notes_markdown: str) -> Application |
 def get_dashboard_stats(db: Session) -> dict:
     total = db.query(Application).count()
 
-    by_stage = {stage: 0 for stage in STAGES}
-    rows = db.query(Application.current_stage, func.count()).group_by(Application.current_stage).all()
-    for stage, count in rows:
-        by_stage[stage] = count
+    by_status = {s: 0 for s in APPLICATION_STATUSES}
+    rows = db.query(Application.status, func.count()).group_by(Application.status).all()
+    for status, count in rows:
+        by_status[status] = count
 
     today = date.today()
     cutoff = today + timedelta(days=14)
+
+    # upcoming_interviews: status=진행중 + current stage name contains '면접'
     interview_apps = (
         db.query(Application)
-        .filter(Application.current_stage == "면접")
+        .join(ApplicationStage, Application.current_stage_id == ApplicationStage.id)
+        .filter(Application.status == "진행중")
+        .filter(ApplicationStage.name.like("%면접%"))
         .all()
     )
     upcoming = []
     for a in interview_apps:
         latest_history = (
             db.query(StageHistory)
-            .filter(StageHistory.application_id == a.id, StageHistory.stage == "면접")
+            .filter(
+                StageHistory.application_id == a.id,
+                StageHistory.stage_id == a.current_stage_id,
+            )
             .order_by(StageHistory.entered_at.desc())
             .first()
         )
@@ -133,7 +176,7 @@ def get_dashboard_stats(db: Session) -> dict:
         {
             "application_id": h.application_id,
             "company_name": h.application.company_name,
-            "action": f"{h.stage} 단계로 이동",
+            "action": f"{h.stage_ref.name} 단계로 이동",
             "timestamp": h.created_at.isoformat(),
         }
         for h in recent_histories
@@ -141,7 +184,7 @@ def get_dashboard_stats(db: Session) -> dict:
 
     return {
         "total": total,
-        "by_stage": by_stage,
+        "by_status": by_status,
         "upcoming_interviews": upcoming,
         "recent_activity": recent_activity,
     }
