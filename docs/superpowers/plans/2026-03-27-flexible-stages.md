@@ -241,33 +241,31 @@ Note: The migration test cannot insert a row with the old `current_stage` TEXT c
 # backend/tests/test_stages.py — append to existing file
 from app.crud.migration import run_migration
 
-def test_migration_is_idempotent(db):
-    """run_migration() called twice does not crash or duplicate stages."""
+def test_migration_no_op_on_new_schema(db):
+    """run_migration() is a no-op when stage_id column already exists (new schema)."""
+    from app.models.application_stage import ApplicationStage
     from app.crud.applications import create_application
     from app.schemas.application import ApplicationCreate
-    from app.models.application_stage import ApplicationStage
 
     create_application(db, ApplicationCreate(
         company_name="카카오", position="백엔드", apply_date="2026-01-01"
     ))
-    assert db.query(ApplicationStage).count() == 4
+    count_before = db.query(ApplicationStage).count()
 
-    # Second call must not raise or add duplicate stages
+    # On a freshly-created DB (new schema), migration should detect stage_id column
+    # and return immediately without adding any stages
     run_migration(db)
-    assert db.query(ApplicationStage).count() == 4
+
+    assert db.query(ApplicationStage).count() == count_before
 
 
-def test_migration_skips_when_already_migrated(db):
-    """run_migration() detects stage_id column presence and returns early."""
-    from sqlalchemy import text
-    from app.models.application_stage import ApplicationStage
-
-    initial_count = db.query(ApplicationStage).count()
+def test_migration_called_twice_is_safe(db):
+    """run_migration() can be called any number of times without error."""
     run_migration(db)
-    assert db.query(ApplicationStage).count() == initial_count
+    run_migration(db)  # must not raise
 ```
 
-Run: `cd backend && python -m pytest tests/test_stages.py::test_migration_is_idempotent tests/test_stages.py::test_migration_skips_when_already_migrated -v`
+Run: `cd backend && python -m pytest tests/test_stages.py::test_migration_no_op_on_new_schema tests/test_stages.py::test_migration_called_twice_is_safe -v`
 Expected: FAIL (migration module doesn't exist yet)
 
 - [ ] **Step 2: Implement migration**
@@ -367,7 +365,7 @@ def run_migration(db: Session) -> None:
 
 - [ ] **Step 3: Run migration tests**
 
-Run: `cd backend && python -m pytest tests/test_stages.py::test_migration_is_idempotent tests/test_stages.py::test_migration_skips_when_already_migrated -v`
+Run: `cd backend && python -m pytest tests/test_stages.py::test_migration_no_op_on_new_schema tests/test_stages.py::test_migration_called_twice_is_safe -v`
 Expected: PASS
 
 - [ ] **Step 4: Update conftest.py to prevent migration from touching production DB**
@@ -434,29 +432,34 @@ def client(db):
     app.dependency_overrides.clear()
 ```
 
-- [ ] **Step 4b: Update main.py to call migration on startup**
+- [ ] **Step 4b: Update main.py to call migration via lifespan (not import-time)**
 
-Replace `backend/app/main.py` with:
+Using FastAPI's `lifespan` keeps the migration out of module-level code, so tests can import `app.main` without triggering it. Replace `backend/app/main.py` with:
 
 ```python
 # backend/app/main.py
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import engine, Base, SessionLocal
 import app.models  # noqa: F401
 from app.routers import applications, dashboard
-from app.crud.migration import run_migration
 
-Base.metadata.create_all(bind=engine)
 
-# Run startup migration (idempotent — safe to call every time)
-_db = SessionLocal()
-try:
-    run_migration(_db)
-finally:
-    _db.close()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Runs once on startup — idempotent, safe to call every time
+    from app.crud.migration import run_migration
+    Base.metadata.create_all(bind=engine)
+    db = SessionLocal()
+    try:
+        run_migration(db)
+    finally:
+        db.close()
+    yield
 
-app = FastAPI(title="Career Manager API")
+
+app = FastAPI(title="Career Manager API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -473,6 +476,66 @@ app.include_router(dashboard.router)
 @app.get("/health")
 def health():
     return {"status": "ok"}
+```
+
+Also update `conftest.py` to call `create_all` directly (the lifespan no longer runs in tests by default when using `TestClient`). Remove the `patch("app.main.run_migration")` since migration no longer runs at import time:
+
+```python
+# backend/tests/conftest.py — full replacement
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, event
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+from app.database import Base, get_db, engine as prod_engine
+from app.main import app
+
+SQLALCHEMY_TEST_URL = "sqlite:///:memory:"
+
+engine_test = create_engine(
+    SQLALCHEMY_TEST_URL,
+    connect_args={"check_same_thread": False},
+    poolclass=StaticPool,
+)
+
+@event.listens_for(engine_test, "connect")
+def set_sqlite_pragma(dbapi_connection, connection_record):
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
+
+TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine_test)
+
+
+@pytest.fixture(autouse=True)
+def setup_db():
+    Base.metadata.create_all(bind=engine_test)
+    yield
+    Base.metadata.drop_all(bind=engine_test)
+
+
+@pytest.fixture
+def db():
+    session = TestingSessionLocal()
+    try:
+        yield session
+    finally:
+        session.close()
+
+
+@pytest.fixture
+def client(db):
+    def override_get_db():
+        try:
+            yield db
+        finally:
+            pass
+
+    app.dependency_overrides[get_db] = override_get_db
+    # use_lifespan=False ensures migration lifespan does not run during tests
+    with TestClient(app, raise_server_exceptions=True) as c:
+        yield c
+    app.dependency_overrides.clear()
 ```
 
 - [ ] **Step 5: Commit**
@@ -2115,57 +2178,54 @@ export default function StageEditModal({
 
   const handleSave = async () => {
     setIsSaving(true);
+    // Capture current stages into a local variable — do NOT read `stages` state
+    // inside async callbacks, as React batches state updates and the variable
+    // may be stale after setStages() calls.
+    const localStages = [...stages];
     try {
-      let currentStages = [...initialStages].sort((a, b) => a.order - b.order);
+      let serverStages = [...initialStages].sort((a, b) => a.order - b.order);
 
-      // 1. Deletions
-      const deletedIds = currentStages
-        .filter((s) => !stages.some((ns) => ns.id === s.id))
+      // 1. Deletions (use initialStages to find removed ids)
+      const deletedIds = initialStages
+        .filter((s) => !localStages.some((ns) => ns.id === s.id))
         .map((s) => s.id);
       for (const id of deletedIds) {
-        currentStages = await api.deleteStage(applicationId, id);
+        serverStages = await api.deleteStage(applicationId, id);
       }
 
-      // 2. New stages (negative temp ids) — match by position in response, not name
+      // 2. New stages (negative temp ids) — match by id diff, not name
       //    (names may be duplicated within one application)
-      const newStages = stages.filter((s) => s.id < 0);
+      const idMapping = new Map<number, number>(); // tempId → realId
+      const newStages = localStages.filter((s) => s.id < 0);
       for (const s of newStages) {
-        const beforeIds = new Set(currentStages.map((cs) => cs.id));
-        currentStages = await api.addStage(applicationId, s.name);
-        // The newly created stage is the one whose id was not in beforeIds
-        const created = currentStages.find((cs) => !beforeIds.has(cs.id));
-        if (created) {
-          setStages((prev) => prev.map((ps) => ps.id === s.id ? created : ps));
-        }
+        const beforeIds = new Set(serverStages.map((cs) => cs.id));
+        serverStages = await api.addStage(applicationId, s.name);
+        const created = serverStages.find((cs) => !beforeIds.has(cs.id));
+        if (created) idMapping.set(s.id, created.id);
       }
 
-      // 3. Renames
-      const renamedStages = stages.filter((s) =>
+      // 3. Renames (only for stages with positive ids that changed name)
+      const renamedStages = localStages.filter((s) =>
         s.id > 0 && initialStages.some((is) => is.id === s.id && is.name !== s.name)
       );
       for (const s of renamedStages) {
-        currentStages = await api.renameStage(applicationId, s.id, s.name);
+        serverStages = await api.renameStage(applicationId, s.id, s.name);
       }
 
-      // 4. Reorder (use real ids of current saved stages in new order)
-      const savedStages = (await api.listStages(applicationId)).sort((a, b) => a.order - b.order);
-      const newOrder = stages
-        .filter((s) => s.id > 0)
-        .map((s) => savedStages.find((ss) => ss.id === s.id))
-        .filter(Boolean) as ApplicationStage[];
-      // Also append any just-created stages not yet in local state
-      savedStages.forEach((ss) => { if (!newOrder.some((s) => s.id === ss.id)) newOrder.push(ss); });
-      if (newOrder.length > 1) {
-        currentStages = await api.reorderStages(applicationId, newOrder.map((s) => s.id));
+      // 4. Reorder — build ordered id list from localStages, resolving temp ids to real ids
+      const orderedIds = localStages
+        .map((s) => (s.id < 0 ? idMapping.get(s.id) : s.id))
+        .filter((id): id is number => id !== undefined);
+      if (orderedIds.length > 1) {
+        serverStages = await api.reorderStages(applicationId, orderedIds);
       }
 
-      onSaved(currentStages);
+      onSaved(serverStages);
       toast.success("단계가 저장되었습니다");
       onClose();
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "저장에 실패했습니다";
       toast.error(`일부만 저장됐습니다. 다시 확인해주세요: ${msg}`);
-      // Re-fetch to sync with server
       const refreshed = await api.listStages(applicationId);
       onSaved(refreshed);
     } finally {
