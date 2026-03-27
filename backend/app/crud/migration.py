@@ -22,11 +22,6 @@ def _stage_id_column_exists(db: Session) -> bool:
     return any(row[1] == "stage_id" for row in result)
 
 
-def _old_stage_column_exists(db: Session) -> bool:
-    result = db.execute(text("PRAGMA table_info(applications)")).fetchall()
-    return any(row[1] == "current_stage" for row in result)
-
-
 def run_migration(db: Session) -> None:
     """Idempotent: skips if stage_id column already exists on stage_histories."""
     if _stage_id_column_exists(db):

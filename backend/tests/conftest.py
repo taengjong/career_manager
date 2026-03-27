@@ -48,9 +48,13 @@ def client(db):
             pass
 
     app.dependency_overrides[get_db] = override_get_db
-    # Patch run_migration so the lifespan startup doesn't run migration on the test DB
+    # Patch run_migration so the lifespan startup doesn't run migration on the test DB.
+    # Also patch Base.metadata.create_all so the lifespan doesn't run create_all against
+    # the production engine (career.db). The setup_db fixture already calls create_all
+    # on the in-memory test engine directly, so suppressing it in the lifespan is safe.
     from unittest.mock import patch
-    with patch("app.crud.migration.run_migration"):
+    with patch("app.crud.migration.run_migration"), \
+         patch.object(Base.metadata, "create_all"):
         with TestClient(app, raise_server_exceptions=True) as c:
             yield c
     app.dependency_overrides.clear()
