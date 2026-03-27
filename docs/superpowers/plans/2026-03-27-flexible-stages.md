@@ -532,8 +532,8 @@ def client(db):
             pass
 
     app.dependency_overrides[get_db] = override_get_db
-    # use_lifespan=False ensures migration lifespan does not run during tests
-    with TestClient(app, raise_server_exceptions=True) as c:
+    # use_lifespan=False prevents the FastAPI lifespan (migration) from running during tests
+    with TestClient(app, raise_server_exceptions=True, use_lifespan=False) as c:
         yield c
     app.dependency_overrides.clear()
 ```
