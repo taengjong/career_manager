@@ -1,7 +1,6 @@
 // frontend/src/components/applications/StageTimeline.tsx
 import { useState } from "react";
-import type { Application, Stage } from "../../types";
-import { STAGES } from "../../types";
+import type { Application, ApplicationStage } from "../../types";
 import StageBadge from "./StageBadge";
 import { format } from "date-fns";
 import { ko } from "date-fns/locale";
@@ -16,20 +15,24 @@ interface Props {
 const today = new Date().toISOString().split("T")[0];
 
 export default function StageTimeline({ application, onTransition }: Props) {
-  const [stage, setStage] = useState<Stage>(application.current_stage);
+  const stages: ApplicationStage[] = application.stages ?? [];
+  const [selectedStageId, setSelectedStageId] = useState<number | null>(
+    application.current_stage_id ?? (stages[0]?.id ?? null)
+  );
   const [enteredAt, setEnteredAt] = useState(today);
   const [memo, setMemo] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleTransition = async () => {
-    if (stage === application.current_stage) {
+    if (!selectedStageId || selectedStageId === application.current_stage_id) {
       toast.error("현재 단계와 동일합니다");
       return;
     }
     setIsSubmitting(true);
     try {
-      await api.transition(application.id, { stage, entered_at: enteredAt, memo: memo || undefined });
-      toast.success(`${stage} 단계로 이동했습니다`);
+      await api.transition(application.id, { stage_id: selectedStageId, entered_at: enteredAt, memo: memo || undefined });
+      const stageName = stages.find((s) => s.id === selectedStageId)?.name ?? "";
+      toast.success(`${stageName} 단계로 이동했습니다`);
       setMemo("");
       onTransition();
     } catch {
@@ -39,6 +42,8 @@ export default function StageTimeline({ application, onTransition }: Props) {
     }
   };
 
+  const histories = application.stage_histories ?? [];
+
   return (
     <div className="flex flex-col gap-6">
       {/* 단계 전환 폼 */}
@@ -46,17 +51,17 @@ export default function StageTimeline({ application, onTransition }: Props) {
         <h3 className="font-semibold text-gray-900 mb-4">단계 전환</h3>
         <div className="flex flex-col gap-3">
           <div className="flex gap-2 flex-wrap">
-            {STAGES.map((s) => (
+            {stages.map((s) => (
               <button
-                key={s}
-                onClick={() => setStage(s)}
+                key={s.id}
+                onClick={() => setSelectedStageId(s.id)}
                 className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${
-                  stage === s
+                  selectedStageId === s.id
                     ? "border-indigo-600 bg-indigo-50 text-indigo-700 font-medium"
                     : "border-gray-200 text-gray-500 hover:border-gray-400"
                 }`}
               >
-                {s}
+                {s.name}
               </button>
             ))}
           </div>
@@ -86,15 +91,15 @@ export default function StageTimeline({ application, onTransition }: Props) {
       {/* 이력 */}
       <div className="bg-white rounded-xl border border-gray-200 p-5">
         <h3 className="font-semibold text-gray-900 mb-4">이력</h3>
-        {application.stage_histories.length === 0 ? (
+        {histories.length === 0 ? (
           <p className="text-sm text-gray-400">이력이 없습니다</p>
         ) : (
           <ol className="relative border-l border-gray-200 flex flex-col gap-4 ml-3">
-            {[...application.stage_histories].reverse().map((h) => (
+            {[...histories].reverse().map((h) => (
               <li key={h.id} className="ml-4">
                 <div className="absolute w-2.5 h-2.5 bg-indigo-400 rounded-full -left-1.5 top-1.5" />
                 <div className="flex items-center gap-2">
-                  <StageBadge stage={h.stage as Stage} />
+                  <StageBadge label={h.stage_name ?? "(삭제된 단계)"} />
                   <span className="text-xs text-gray-400">
                     {format(new Date(h.entered_at), "yyyy.MM.dd", { locale: ko })}
                   </span>
