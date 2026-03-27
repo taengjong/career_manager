@@ -1,9 +1,11 @@
 // frontend/src/components/kanban/KanbanBoard.tsx
+import { useState } from "react";
 import { DndContext, closestCorners, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
 import type { DragEndEvent } from "@dnd-kit/core";
-import type { Application, Stage } from "../../types";
-import { STAGES } from "../../types";
+import type { Application, ApplicationStatus } from "../../types";
+import { APPLICATION_STATUSES } from "../../types";
 import KanbanColumn from "./KanbanColumn";
+import RejectionModal from "./RejectionModal";
 import { useApplicationStore } from "../../store/applicationStore";
 import toast from "react-hot-toast";
 
@@ -12,9 +14,9 @@ interface Props {
 }
 
 export default function KanbanBoard({ applications }: Props) {
-  const { transitionStage } = useApplicationStore();
+  const { updateStatus } = useApplicationStore();
+  const [pendingRejection, setPendingRejection] = useState<Application | null>(null);
 
-  // 클릭이 드래그로 오인되지 않도록 최소 이동 거리(8px) 설정
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
@@ -24,40 +26,67 @@ export default function KanbanBoard({ applications }: Props) {
     const { active, over } = event;
     if (!over) return;
 
-    const appId = Number(active.id);
-    const targetStage = over.id as Stage;
-    const app = applications.find((a) => a.id === appId);
+    const targetStatus = over.id as ApplicationStatus;
+    if (!APPLICATION_STATUSES.includes(targetStatus)) return;
 
-    // over.id가 유효한 Stage 문자열인지 확인 (카드 ID 숫자가 들어오는 경우 무시)
-    if (!STAGES.includes(targetStage)) return;
-    if (!app || app.current_stage === targetStage) return;
+    const app = applications.find((a) => a.id === Number(active.id));
+    if (!app || app.status === targetStatus) return;
 
+    // Block reverse to 진행중
+    if (targetStatus === "진행중") {
+      toast.error("ApplicationForm에서 상태를 변경해주세요");
+      return;
+    }
+
+    if (targetStatus === "탈락") {
+      setPendingRejection(app);
+      return;
+    }
+
+    // 합격
     try {
-      await transitionStage(appId, {
-        stage: targetStage,
-        entered_at: new Date().toISOString().split("T")[0],
-      });
-      toast.success(`${app.company_name} → ${targetStage}`);
+      await updateStatus(app.id, { status: "합격" });
+      toast.success(`${app.company_name} → 합격`);
     } catch {
-      toast.error("단계 변경에 실패했습니다");
+      toast.error("상태 변경에 실패했습니다");
     }
   };
 
-  const byStage = STAGES.reduce<Record<Stage, Application[]>>(
-    (acc, stage) => {
-      acc[stage] = applications.filter((a) => a.current_stage === stage);
+  const handleRejectionConfirm = async (reason: string | null) => {
+    if (!pendingRejection) return;
+    const app = pendingRejection;
+    setPendingRejection(null);
+    try {
+      await updateStatus(app.id, { status: "탈락", rejection_reason: reason });
+      toast.success(`${app.company_name} → 탈락`);
+    } catch {
+      toast.error("상태 변경에 실패했습니다");
+    }
+  };
+
+  const byStatus = APPLICATION_STATUSES.reduce<Record<ApplicationStatus, Application[]>>(
+    (acc, status) => {
+      acc[status] = applications.filter((a) => a.status === status);
       return acc;
     },
-    {} as Record<Stage, Application[]>
+    {} as Record<ApplicationStatus, Application[]>
   );
 
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCorners} onDragEnd={handleDragEnd}>
-      <div className="flex gap-3 overflow-x-auto pb-4">
-        {STAGES.map((stage) => (
-          <KanbanColumn key={stage} stage={stage} applications={byStage[stage]} />
-        ))}
-      </div>
-    </DndContext>
+    <>
+      <DndContext sensors={sensors} collisionDetection={closestCorners} onDragEnd={handleDragEnd}>
+        <div className="flex gap-3 overflow-x-auto pb-4">
+          {APPLICATION_STATUSES.map((status) => (
+            <KanbanColumn key={status} status={status} applications={byStatus[status]} />
+          ))}
+        </div>
+      </DndContext>
+      <RejectionModal
+        isOpen={!!pendingRejection}
+        companyName={pendingRejection?.company_name ?? ""}
+        onConfirm={handleRejectionConfirm}
+        onCancel={() => setPendingRejection(null)}
+      />
+    </>
   );
 }

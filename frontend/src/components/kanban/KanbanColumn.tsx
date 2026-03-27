@@ -1,35 +1,36 @@
 // frontend/src/components/kanban/KanbanColumn.tsx
-import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import type { Application, Stage } from "../../types";
-import { STAGE_COLORS } from "../../types";
+import { useDroppable } from "@dnd-kit/core";
+import type { Application, ApplicationStatus } from "../../types";
 import KanbanCard from "./KanbanCard";
 
+const COLUMN_STYLES: Record<ApplicationStatus, { header: string; bg: string }> = {
+  진행중: { header: "text-blue-700", bg: "bg-blue-50" },
+  합격: { header: "text-green-700", bg: "bg-green-50" },
+  탈락: { header: "text-red-700", bg: "bg-red-50" },
+};
+
 interface Props {
-  stage: Stage;
+  status: ApplicationStatus;
   applications: Application[];
 }
 
-export default function KanbanColumn({ stage, applications }: Props) {
-  const { setNodeRef, isOver } = useDroppable({ id: stage });
+export default function KanbanColumn({ status, applications }: Props) {
+  const { setNodeRef } = useDroppable({ id: status });
+  const { header, bg } = COLUMN_STYLES[status];
 
   return (
-    <div
-      ref={setNodeRef}
-      className={`flex flex-col gap-2 min-w-[180px] bg-gray-100 rounded-xl p-3 transition-colors ${
-        isOver ? "bg-indigo-50" : ""
-      }`}
-    >
+    <div className={`flex flex-col gap-2 min-w-[200px] w-64 rounded-xl p-3 ${bg}`}>
       <div className="flex items-center justify-between mb-1">
-        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${STAGE_COLORS[stage]}`}>
-          {stage}
-        </span>
+        <span className={`text-sm font-semibold ${header}`}>{status}</span>
         <span className="text-xs text-gray-400">{applications.length}</span>
       </div>
       <SortableContext items={applications.map((a) => a.id)} strategy={verticalListSortingStrategy}>
-        {applications.map((app) => (
-          <KanbanCard key={app.id} application={app} />
-        ))}
+        <div ref={setNodeRef} className="flex flex-col gap-2 min-h-[60px]">
+          {applications.map((app) => (
+            <KanbanCard key={app.id} application={app} />
+          ))}
+        </div>
       </SortableContext>
     </div>
   );

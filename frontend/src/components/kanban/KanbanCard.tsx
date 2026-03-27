@@ -3,6 +3,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useNavigate } from "react-router-dom";
 import type { Application } from "../../types";
+import StageBadge from "../applications/StageBadge";
 import { format } from "date-fns";
 import { ko } from "date-fns/locale";
 
@@ -21,6 +22,10 @@ export default function KanbanCard({ application }: Props) {
     opacity: isDragging ? 0.5 : 1,
   };
 
+  const stageLabel = application.status === "탈락" && application.current_stage_name
+    ? `${application.current_stage_name}에서 탈락`
+    : (application.current_stage_name ?? "—");
+
   return (
     <div
       ref={setNodeRef}
@@ -32,9 +37,12 @@ export default function KanbanCard({ application }: Props) {
     >
       <p className="font-semibold text-gray-900 text-sm">{application.company_name}</p>
       <p className="text-xs text-gray-500 mt-0.5">{application.position}</p>
-      <p className="text-xs text-gray-400 mt-2">
-        {format(new Date(application.apply_date), "M/d", { locale: ko })}
-      </p>
+      <div className="flex items-center justify-between mt-2">
+        <StageBadge label={stageLabel} status={application.status} />
+        <p className="text-xs text-gray-400">
+          {format(new Date(application.apply_date), "M/d", { locale: ko })}
+        </p>
+      </div>
     </div>
   );
 }
