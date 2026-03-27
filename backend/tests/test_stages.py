@@ -36,3 +36,13 @@ def test_migration_called_twice_is_safe(db):
     """run_migration() can be called any number of times without error."""
     run_migration(db)
     run_migration(db)  # must not raise
+
+
+def test_schemas_import():
+    from app.schemas.application_stage import ApplicationStageOut, StageCreate, StageRename, StageReorder
+    from app.schemas.application import ApplicationOut, ApplicationDetail, StatusUpdate
+    from app.schemas.stage_history import StageHistoryOut, StageTransition
+    s = StageCreate(name="코딩테스트")
+    assert s.name == "코딩테스트"
+    su = StatusUpdate(status="탈락", rejection_reason="서류 탈락")
+    assert su.status == "탈락"
