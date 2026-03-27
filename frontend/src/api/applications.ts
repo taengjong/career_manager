@@ -2,11 +2,11 @@
 import client from "./client";
 import type {
   Application, ApplicationCreate, ApplicationUpdate,
-  StageTransition, DashboardStats
+  StageTransition, StatusUpdate, DashboardStats, ApplicationStage
 } from "../types";
 
 export const api = {
-  list: (params?: { stage?: string; search?: string }) =>
+  list: (params?: { status?: string; search?: string }) =>
     client.get<Application[]>("/applications", { params }).then((r) => r.data),
 
   get: (id: number) =>
@@ -24,9 +24,28 @@ export const api = {
   transition: (id: number, data: StageTransition) =>
     client.patch<Application>(`/applications/${id}/stage`, data).then((r) => r.data),
 
+  updateStatus: (id: number, data: StatusUpdate) =>
+    client.patch<Application>(`/applications/${id}/status`, data).then((r) => r.data),
+
   saveNotes: (id: number, notes_markdown: string) =>
     client.put<Application>(`/applications/${id}/notes`, { notes_markdown }).then((r) => r.data),
 
   dashboard: () =>
     client.get<DashboardStats>("/dashboard").then((r) => r.data),
+
+  // Stage sub-resource
+  listStages: (appId: number) =>
+    client.get<ApplicationStage[]>(`/applications/${appId}/stages`).then((r) => r.data),
+
+  addStage: (appId: number, name: string) =>
+    client.post<ApplicationStage[]>(`/applications/${appId}/stages`, { name }).then((r) => r.data),
+
+  renameStage: (appId: number, stageId: number, name: string) =>
+    client.put<ApplicationStage[]>(`/applications/${appId}/stages/${stageId}`, { name }).then((r) => r.data),
+
+  reorderStages: (appId: number, stageIds: number[]) =>
+    client.put<ApplicationStage[]>(`/applications/${appId}/stages`, { stage_ids: stageIds }).then((r) => r.data),
+
+  deleteStage: (appId: number, stageId: number) =>
+    client.delete<ApplicationStage[]>(`/applications/${appId}/stages/${stageId}`).then((r) => r.data),
 };
