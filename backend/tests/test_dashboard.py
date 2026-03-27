@@ -6,7 +6,8 @@ def test_dashboard_empty(client):
     assert res.status_code == 200
     data = res.json()
     assert data["total"] == 0
-    assert data["by_stage"]["서류준비"] == 0
+    assert "by_status" in data
+    assert data["by_status"]["진행중"] == 0
     assert data["upcoming_interviews"] == []
     assert data["recent_activity"] == []
 
@@ -19,17 +20,21 @@ def test_dashboard_counts(client):
     res = client.get("/api/v1/dashboard")
     data = res.json()
     assert data["total"] == 3
-    assert data["by_stage"]["서류준비"] == 3
+    assert data["by_status"]["진행중"] == 3
 
 
 def test_dashboard_upcoming_interviews(client):
     created = client.post("/api/v1/applications", json={
         "company_name": "카카오", "position": "백엔드", "apply_date": str(date.today())
     }).json()
+    app_id = created["id"]
+    # Get stages for this application and find one with '면접' in the name
+    stages = client.get(f"/api/v1/applications/{app_id}").json()["stages"]
+    interview_stage = next(s for s in stages if "면접" in s["name"])
     from datetime import timedelta
     interview_date = (date.today() + timedelta(days=7)).isoformat()
-    client.patch(f"/api/v1/applications/{created['id']}/stage", json={
-        "stage": "면접",
+    client.patch(f"/api/v1/applications/{app_id}/stage", json={
+        "stage_id": interview_stage["id"],
         "entered_at": interview_date,
     })
     res = client.get("/api/v1/dashboard")

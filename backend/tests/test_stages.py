@@ -177,3 +177,69 @@ def test_dashboard_by_status(db):
     assert "by_status" in stats
     assert stats["by_status"]["합격"] == 1
     assert stats["by_status"]["진행중"] == 1
+
+
+def test_get_application_detail_includes_stages(client):
+    # Create via API
+    r = client.post("/api/v1/applications", json={
+        "company_name": "카카오", "position": "백엔드", "apply_date": "2026-03-01"
+    })
+    assert r.status_code == 200
+    app_id = r.json()["id"]
+
+    r2 = client.get(f"/api/v1/applications/{app_id}")
+    body = r2.json()
+    assert "stages" in body
+    assert len(body["stages"]) == 4
+    assert body["stages"][0]["name"] == "서류"
+    assert body["status"] == "진행중"
+    assert body["current_stage_name"] == "서류"
+
+
+def test_add_stage_endpoint(client):
+    r = client.post("/api/v1/applications", json={
+        "company_name": "네이버", "position": "FE", "apply_date": "2026-03-01"
+    })
+    app_id = r.json()["id"]
+    r2 = client.post(f"/api/v1/applications/{app_id}/stages", json={"name": "코딩테스트"})
+    assert r2.status_code == 200
+    names = [s["name"] for s in r2.json()]
+    assert "코딩테스트" in names
+
+
+def test_patch_status_endpoint(client):
+    r = client.post("/api/v1/applications", json={
+        "company_name": "토스", "position": "BE", "apply_date": "2026-03-01"
+    })
+    app_id = r.json()["id"]
+    r2 = client.patch(f"/api/v1/applications/{app_id}/status", json={
+        "status": "탈락", "rejection_reason": "서류 탈락"
+    })
+    assert r2.status_code == 200
+    assert r2.json()["status"] == "탈락"
+    assert r2.json()["rejection_reason"] == "서류 탈락"
+
+
+def test_patch_stage_uses_stage_id(client):
+    r = client.post("/api/v1/applications", json={
+        "company_name": "배민", "position": "iOS", "apply_date": "2026-03-01"
+    })
+    body = r.json()
+    app_id = body["id"]
+    stages = client.get(f"/api/v1/applications/{app_id}").json()["stages"]
+    second_stage_id = stages[1]["id"]
+    r2 = client.patch(f"/api/v1/applications/{app_id}/stage", json={
+        "stage_id": second_stage_id, "entered_at": "2026-03-10"
+    })
+    assert r2.status_code == 200
+    assert r2.json()["current_stage_id"] == second_stage_id
+
+
+def test_patch_status_진행중_returns_422(client):
+    """PATCH /status rejects '진행중' with 422 (Pydantic Literal validation)."""
+    r = client.post("/api/v1/applications", json={
+        "company_name": "쿠팡", "position": "BE", "apply_date": "2026-03-01"
+    })
+    app_id = r.json()["id"]
+    r2 = client.patch(f"/api/v1/applications/{app_id}/status", json={"status": "진행중"})
+    assert r2.status_code == 422  # Pydantic rejects Literal["합격","탈락"] violation

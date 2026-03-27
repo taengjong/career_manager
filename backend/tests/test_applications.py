@@ -10,7 +10,8 @@ def test_create_application(client):
     assert res.status_code == 200
     data = res.json()
     assert data["company_name"] == "카카오"
-    assert data["current_stage"] == "서류준비"
+    assert data["current_stage_name"] == "서류"
+    assert data["status"] == "진행중"
     assert len(data["stage_histories"]) == 1
 
 
@@ -54,14 +55,17 @@ def test_stage_transition(client):
     created = client.post("/api/v1/applications", json={
         "company_name": "쿠팡", "position": "백엔드", "apply_date": str(date.today())
     }).json()
-    res = client.patch(f"/api/v1/applications/{created['id']}/stage", json={
-        "stage": "지원완료",
+    app_id = created["id"]
+    stages = client.get(f"/api/v1/applications/{app_id}").json()["stages"]
+    second_stage_id = stages[1]["id"]
+    res = client.patch(f"/api/v1/applications/{app_id}/stage", json={
+        "stage_id": second_stage_id,
         "entered_at": str(date.today()),
         "memo": "이력서 제출 완료",
     })
     assert res.status_code == 200
     data = res.json()
-    assert data["current_stage"] == "지원완료"
+    assert data["current_stage_id"] == second_stage_id
     assert len(data["stage_histories"]) == 2
 
 
@@ -76,15 +80,18 @@ def test_update_notes(client):
     assert "JVM" in res.json()["notes_markdown"]
 
 
-def test_filter_by_stage(client):
-    created = client.post("/api/v1/applications", json={
+def test_filter_by_status(client):
+    # Create two applications, set one to 탈락
+    r1 = client.post("/api/v1/applications", json={
         "company_name": "A사", "position": "백엔드", "apply_date": str(date.today())
     }).json()
-    client.patch(f"/api/v1/applications/{created['id']}/stage", json={
-        "stage": "면접", "entered_at": str(date.today())
+    client.post("/api/v1/applications", json={
+        "company_name": "B사", "position": "프론트", "apply_date": str(date.today())
     })
-    res = client.get("/api/v1/applications?stage=면접")
+    client.patch(f"/api/v1/applications/{r1['id']}/status", json={"status": "탈락"})
+    res = client.get("/api/v1/applications?status=탈락")
     assert len(res.json()) == 1
+    assert res.json()[0]["company_name"] == "A사"
 
 
 def test_search_applications(client):

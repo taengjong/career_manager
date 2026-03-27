@@ -76,6 +76,11 @@ def delete_application(db: Session, app_id: int) -> bool:
     application = get_application(db, app_id)
     if not application:
         return False
+    # Null out current_stage_id first to break the circular FK dependency
+    # between Application.current_stage_id → ApplicationStage and
+    # ApplicationStage.application_id → Application before cascade delete.
+    application.current_stage_id = None
+    db.flush()
     db.delete(application)
     db.commit()
     return True
