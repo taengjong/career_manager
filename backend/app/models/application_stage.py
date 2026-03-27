@@ -17,7 +17,9 @@ class ApplicationStage(Base):
     order: Mapped[int] = mapped_column(Integer, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
-    application: Mapped["Application"] = relationship("Application", back_populates="stages")
+    application: Mapped["Application"] = relationship(
+        "Application", back_populates="stages", foreign_keys=[application_id]
+    )
     stage_histories: Mapped[list["StageHistory"]] = relationship(
         "StageHistory", back_populates="stage_ref"
     )

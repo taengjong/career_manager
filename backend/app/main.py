@@ -1,12 +1,26 @@
+# backend/app/main.py
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.database import engine, Base
+from app.database import engine, Base, SessionLocal
 import app.models  # noqa: F401
 from app.routers import applications, dashboard
 
-Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="Career Manager API")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Runs once on startup — idempotent, safe to call every time
+    from app.crud.migration import run_migration
+    Base.metadata.create_all(bind=engine)
+    db = SessionLocal()
+    try:
+        run_migration(db)
+    finally:
+        db.close()
+    yield
+
+
+app = FastAPI(title="Career Manager API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
