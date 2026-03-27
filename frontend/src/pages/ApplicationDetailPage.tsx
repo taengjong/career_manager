@@ -1,9 +1,10 @@
 // frontend/src/pages/ApplicationDetailPage.tsx
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import type { Application } from "../types";
+import type { Application, ApplicationStage } from "../types";
 import { api } from "../api/applications";
 import StageTimeline from "../components/applications/StageTimeline";
+import StageEditModal from "../components/applications/StageEditModal";
 import MarkdownEditor from "../components/notes/MarkdownEditor";
 import StageBadge from "../components/applications/StageBadge";
 import toast from "react-hot-toast";
@@ -13,6 +14,7 @@ export default function ApplicationDetailPage() {
   const navigate = useNavigate();
   const [application, setApplication] = useState<Application | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [stageEditOpen, setStageEditOpen] = useState(false);
 
   const fetchApplication = useCallback(async () => {
     if (!id) return;
@@ -27,15 +29,18 @@ export default function ApplicationDetailPage() {
     }
   }, [id, navigate]);
 
-  useEffect(() => {
-    fetchApplication();
-  }, [fetchApplication]);
+  useEffect(() => { fetchApplication(); }, [fetchApplication]);
 
-  if (isLoading) {
-    return <div className="p-6 text-center text-gray-400">불러오는 중...</div>;
-  }
-
+  if (isLoading) return <div className="p-6 text-center text-gray-400">불러오는 중...</div>;
   if (!application) return null;
+
+  const stages = application.stages ?? [];
+  const historyStageIds = new Set((application.stage_histories ?? []).map((h) => h.stage_id));
+
+  const handleStagesSaved = (newStages: ApplicationStage[]) => {
+    setApplication((prev) => prev ? { ...prev, stages: newStages } : prev);
+    fetchApplication(); // Re-fetch to sync all derived fields
+  };
 
   return (
     <div className="p-6 max-w-5xl mx-auto">
@@ -51,7 +56,19 @@ export default function ApplicationDetailPage() {
           <h1 className="text-2xl font-bold text-gray-900">{application.company_name}</h1>
           <p className="text-gray-500 mt-0.5">{application.position}</p>
         </div>
-        <StageBadge stage={application.current_stage} className="text-sm px-3 py-1" />
+        <div className="flex items-center gap-3">
+          <StageBadge
+            label={application.current_stage_name ?? "—"}
+            status={application.status}
+            className="text-sm px-3 py-1"
+          />
+          <button
+            onClick={() => setStageEditOpen(true)}
+            className="text-sm text-gray-400 hover:text-indigo-600 border border-gray-200 hover:border-indigo-300 px-3 py-1 rounded-lg transition-colors"
+          >
+            단계 편집
+          </button>
+        </div>
       </div>
 
       {/* 본문 */}
@@ -69,6 +86,16 @@ export default function ApplicationDetailPage() {
           </div>
         </div>
       </div>
+
+      <StageEditModal
+        isOpen={stageEditOpen}
+        onClose={() => setStageEditOpen(false)}
+        applicationId={application.id}
+        currentStageId={application.current_stage_id}
+        initialStages={stages}
+        historyStageIds={historyStageIds}
+        onSaved={handleStagesSaved}
+      />
     </div>
   );
 }
