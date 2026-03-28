@@ -5,7 +5,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 
 APPLICATION_STATUSES = ["진행중", "합격", "탈락"]
-DEFAULT_STAGES = ["서류", "1차 면접", "2차 면접", "입사 준비"]
+DEFAULT_STAGES = ["서류", "1차 면접", "2차 면접", "입사 준비", "합격", "탈락"]
 
 # Backward-compat alias for old code that still imports STAGES
 STAGES = ["서류준비", "지원완료", "서류합격", "면접", "최종합격", "탈락"]

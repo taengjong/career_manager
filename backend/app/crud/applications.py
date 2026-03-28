@@ -98,6 +98,19 @@ def transition_stage(db: Session, app_id: int, data: StageTransition) -> Applica
         memo=data.memo,
     )
     db.add(history)
+    # Auto-update status based on stage name
+    stage = db.query(ApplicationStage).filter(ApplicationStage.id == data.stage_id).first()
+    if stage:
+        if stage.name == "합격":
+            application.status = "합격"
+            application.rejection_reason = None
+        elif stage.name == "탈락":
+            application.status = "탈락"
+            application.rejection_reason = data.rejection_reason
+        elif application.status in ("합격", "탈락"):
+            # Non-terminal stage: reset to 진행중
+            application.status = "진행중"
+            application.rejection_reason = None
     db.commit()
     db.refresh(application)
     return application
@@ -107,12 +120,10 @@ def update_status(db: Session, app_id: int, data: StatusUpdate) -> Application |
     application = get_application(db, app_id)
     if not application:
         return None
-    # Block 합격→진행중 and 탈락→진행중 (only via ApplicationUpdate / admin path)
-    # 합격↔탈락 and 진행중→any are allowed here
-    if application.status in ("합격", "탈락") and data.status not in ("합격", "탈락"):
-        raise ValueError("역전환: 합격/탈락에서 진행중으로 변경하려면 수정 폼을 사용하세요")
     application.status = data.status
-    if data.status == "탈락":
+    if data.status == "진행중":
+        application.rejection_reason = None
+    elif data.status == "탈락":
         application.rejection_reason = data.rejection_reason
     elif data.status == "합격":
         application.rejection_reason = None
