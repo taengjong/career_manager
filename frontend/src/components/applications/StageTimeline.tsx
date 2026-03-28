@@ -10,13 +10,15 @@ import toast from "react-hot-toast";
 interface Props {
   application: Application;
   onTransition: () => void;
+  selectedStageId?: number | null;
+  onStageSelect?: (stageId: number) => void;
 }
 
 const today = new Date().toISOString().split("T")[0];
 
-export default function StageTimeline({ application, onTransition }: Props) {
+export default function StageTimeline({ application, onTransition, selectedStageId, onStageSelect }: Props) {
   const stages: ApplicationStage[] = application.stages ?? [];
-  const [selectedStageId, setSelectedStageId] = useState<number | null>(
+  const [transitionTargetId, setTransitionTargetId] = useState<number | null>(
     application.current_stage_id ?? (stages[0]?.id ?? null)
   );
   const [enteredAt, setEnteredAt] = useState(today);
@@ -24,14 +26,14 @@ export default function StageTimeline({ application, onTransition }: Props) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleTransition = async () => {
-    if (!selectedStageId || selectedStageId === application.current_stage_id) {
+    if (!transitionTargetId || transitionTargetId === application.current_stage_id) {
       toast.error("현재 단계와 동일합니다");
       return;
     }
     setIsSubmitting(true);
     try {
-      await api.transition(application.id, { stage_id: selectedStageId, entered_at: enteredAt, memo: memo || undefined });
-      const stageName = stages.find((s) => s.id === selectedStageId)?.name ?? "";
+      await api.transition(application.id, { stage_id: transitionTargetId, entered_at: enteredAt, memo: memo || undefined });
+      const stageName = stages.find((s) => s.id === transitionTargetId)?.name ?? "";
       toast.success(`${stageName} 단계로 이동했습니다`);
       setMemo("");
       onTransition();
@@ -54,10 +56,15 @@ export default function StageTimeline({ application, onTransition }: Props) {
             {stages.map((s) => (
               <button
                 key={s.id}
-                onClick={() => setSelectedStageId(s.id)}
+                onClick={() => {
+                  setTransitionTargetId(s.id);
+                  onStageSelect?.(s.id);
+                }}
                 className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${
-                  selectedStageId === s.id
+                  transitionTargetId === s.id
                     ? "border-indigo-600 bg-indigo-50 text-indigo-700 font-medium"
+                    : selectedStageId === s.id
+                    ? "border-indigo-300 bg-indigo-50/50 text-indigo-600"
                     : "border-gray-200 text-gray-500 hover:border-gray-400"
                 }`}
               >
