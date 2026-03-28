@@ -18,3 +18,4 @@ class StageTransition(BaseModel):
     stage_id: int
     entered_at: date
     memo: str | None = None
+    rejection_reason: str | None = None

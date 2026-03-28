@@ -23,7 +23,7 @@ class ApplicationUpdate(BaseModel):
 
 
 class StatusUpdate(BaseModel):
-    status: Literal["합격", "탈락"]
+    status: Literal["진행중", "합격", "탈락"]
     rejection_reason: str | None = None
 
 

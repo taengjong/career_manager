@@ -235,14 +235,14 @@ def test_patch_stage_uses_stage_id(client):
     assert r2.json()["current_stage_id"] == second_stage_id
 
 
-def test_patch_status_진행중_returns_422(client):
-    """PATCH /status rejects '진행중' with 422 (Pydantic Literal validation)."""
+def test_patch_status_진행중_returns_200(client):
+    """PATCH /status accepts '진행중' with 200 (now valid in Literal)."""
     r = client.post("/api/v1/applications", json={
         "company_name": "쿠팡", "position": "BE", "apply_date": "2026-03-01"
     })
     app_id = r.json()["id"]
     r2 = client.patch(f"/api/v1/applications/{app_id}/status", json={"status": "진행중"})
-    assert r2.status_code == 422  # Pydantic rejects Literal["합격","탈락"] violation
+    assert r2.status_code == 200  # Pydantic accepts Literal["진행중","합격","탈락"]
 
 
 # ── Stage notes endpoint ──────────────────────────────────────────────────────
