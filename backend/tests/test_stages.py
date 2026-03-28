@@ -324,6 +324,7 @@ def test_application_stage_in_detail_has_notes(client):
     resp = client.post("/api/v1/applications", json={
         "company_name": "스테이지노트", "position": "개발자", "apply_date": "2026-01-01"
     })
-    detail = resp.json()
+    app_id = resp.json()["id"]
+    detail = client.get(f"/api/v1/applications/{app_id}").json()
     for stage in detail["stages"]:
         assert "notes" in stage
