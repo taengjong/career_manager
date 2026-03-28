@@ -243,3 +243,87 @@ def test_patch_status_진행중_returns_422(client):
     app_id = r.json()["id"]
     r2 = client.patch(f"/api/v1/applications/{app_id}/status", json={"status": "진행중"})
     assert r2.status_code == 422  # Pydantic rejects Literal["합격","탈락"] violation
+
+
+# ── Stage notes endpoint ──────────────────────────────────────────────────────
+
+def test_stage_notes_set(client):
+    app_resp = client.post("/api/v1/applications", json={
+        "company_name": "노트테스트", "position": "개발자", "apply_date": "2026-01-01"
+    }).json()
+    stage_id = app_resp["stages"][0]["id"]
+    app_id = app_resp["id"]
+
+    resp = client.patch(f"/api/v1/applications/{app_id}/stages/{stage_id}/notes",
+                        json={"notes": "<p>자기소개서 내용</p>"})
+    assert resp.status_code == 200
+    assert resp.json()["notes"] == "<p>자기소개서 내용</p>"
+
+
+def test_stage_notes_overwrite(client):
+    app_resp = client.post("/api/v1/applications", json={
+        "company_name": "노트테스트2", "position": "QA", "apply_date": "2026-01-01"
+    }).json()
+    stage_id = app_resp["stages"][0]["id"]
+    app_id = app_resp["id"]
+
+    client.patch(f"/api/v1/applications/{app_id}/stages/{stage_id}/notes",
+                 json={"notes": "<p>초안</p>"})
+    resp = client.patch(f"/api/v1/applications/{app_id}/stages/{stage_id}/notes",
+                        json={"notes": "<p>최종본</p>"})
+    assert resp.status_code == 200
+    assert resp.json()["notes"] == "<p>최종본</p>"
+
+
+def test_stage_notes_404_wrong_app(client):
+    app1 = client.post("/api/v1/applications", json={
+        "company_name": "앱1", "position": "개발", "apply_date": "2026-01-01"
+    }).json()
+    app2 = client.post("/api/v1/applications", json={
+        "company_name": "앱2", "position": "개발", "apply_date": "2026-01-01"
+    }).json()
+    app2_stage_id = app2["stages"][0]["id"]
+
+    resp = client.patch(f"/api/v1/applications/{app1['id']}/stages/{app2_stage_id}/notes",
+                        json={"notes": "some notes"})
+    assert resp.status_code == 404
+
+
+def test_stage_notes_clear(client):
+    app_resp = client.post("/api/v1/applications", json={
+        "company_name": "클리어테스트", "position": "개발자", "apply_date": "2026-01-01"
+    }).json()
+    stage_id = app_resp["stages"][0]["id"]
+    app_id = app_resp["id"]
+
+    client.patch(f"/api/v1/applications/{app_id}/stages/{stage_id}/notes",
+                 json={"notes": "<p>some notes</p>"})
+    resp = client.patch(f"/api/v1/applications/{app_id}/stages/{stage_id}/notes",
+                        json={"notes": ""})
+    assert resp.status_code == 200
+    assert resp.json()["notes"] == ""
+
+
+def test_migration_notes_idempotent(db):
+    from app.crud.migration import _run_notes_migration
+    _run_notes_migration(db)
+    _run_notes_migration(db)  # must not raise
+
+
+def test_application_detail_has_notes_field(client):
+    resp = client.post("/api/v1/applications", json={
+        "company_name": "필드테스트", "position": "개발자", "apply_date": "2026-01-01"
+    })
+    app_id = resp.json()["id"]
+    detail = client.get(f"/api/v1/applications/{app_id}").json()
+    assert "notes" in detail
+    assert "notes_markdown" not in detail
+
+
+def test_application_stage_in_detail_has_notes(client):
+    resp = client.post("/api/v1/applications", json={
+        "company_name": "스테이지노트", "position": "개발자", "apply_date": "2026-01-01"
+    })
+    detail = resp.json()
+    for stage in detail["stages"]:
+        assert "notes" in stage
