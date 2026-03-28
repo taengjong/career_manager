@@ -61,10 +61,11 @@ export interface StageTransition {
   stage_id: number;
   entered_at: string;
   memo?: string;
+  rejection_reason?: string | null;
 }
 
 export interface StatusUpdate {
-  status: "합격" | "탈락";
+  status: ApplicationStatus;
   rejection_reason?: string | null;
 }
 
