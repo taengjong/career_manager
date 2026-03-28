@@ -6,7 +6,7 @@ from app.schemas.application import (
     ApplicationCreate, ApplicationUpdate, ApplicationOut,
     ApplicationDetail, NotesUpdate, StatusUpdate
 )
-from app.schemas.application_stage import StageCreate, StageRename, StageReorder, ApplicationStageOut
+from app.schemas.application_stage import StageCreate, StageRename, StageReorder, ApplicationStageOut, StageNotesUpdate
 from app.schemas.stage_history import StageTransition
 import app.crud.applications as crud
 import app.crud.stages as stage_crud
@@ -26,7 +26,7 @@ def _to_detail(app) -> dict:
     base = _to_out(app)
     base["stages"] = [
         {"id": s.id, "application_id": s.application_id, "name": s.name,
-         "order": s.order, "created_at": s.created_at}
+         "order": s.order, "notes": s.notes, "created_at": s.created_at}
         for s in app.stages
     ]
     stage_name_map = {s.id: s.name for s in app.stages}
@@ -139,3 +139,12 @@ def delete_stage(app_id: int, stage_id: int, db: Session = Depends(get_db)):
         return stage_crud.delete_stage(db, app_id, stage_id)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.patch("/{app_id}/stages/{stage_id}/notes", response_model=ApplicationStageOut)
+def update_stage_notes(app_id: int, stage_id: int, data: StageNotesUpdate, db: Session = Depends(get_db)):
+    try:
+        stage = stage_crud.update_stage_notes(db, app_id, stage_id, data.notes)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Stage not found")
+    return stage
