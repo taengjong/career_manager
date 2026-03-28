@@ -24,18 +24,33 @@ export default function StageTimeline({ application, onTransition, selectedStage
   const [enteredAt, setEnteredAt] = useState(today);
   const [memo, setMemo] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [rejectionPending, setRejectionPending] = useState(false);
+  const [rejectionReason, setRejectionReason] = useState("");
 
   const handleTransition = async () => {
     if (!transitionTargetId || transitionTargetId === application.current_stage_id) {
       toast.error("현재 단계와 동일합니다");
       return;
     }
+    const targetStage = stages.find((s) => s.id === transitionTargetId);
+    // Intercept 탈락: show rejection panel first
+    if (targetStage?.name === "탈락" && !rejectionPending) {
+      setRejectionPending(true);
+      return;
+    }
     setIsSubmitting(true);
     try {
-      await api.transition(application.id, { stage_id: transitionTargetId, entered_at: enteredAt, memo: memo || undefined });
-      const stageName = stages.find((s) => s.id === transitionTargetId)?.name ?? "";
+      await api.transition(application.id, {
+        stage_id: transitionTargetId,
+        entered_at: enteredAt,
+        memo: memo || undefined,
+        rejection_reason: targetStage?.name === "탈락" ? rejectionReason || undefined : undefined,
+      });
+      const stageName = targetStage?.name ?? "";
       toast.success(`${stageName} 단계로 이동했습니다`);
       setMemo("");
+      setRejectionPending(false);
+      setRejectionReason("");
       onTransition();
     } catch {
       toast.error("단계 전환에 실패했습니다");
@@ -85,6 +100,33 @@ export default function StageTimeline({ application, onTransition, selectedStage
             rows={2}
             className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
           />
+          {rejectionPending && (
+            <div className="p-3 bg-red-50 rounded-lg border border-red-200">
+              <p className="text-xs text-red-700 font-medium mb-2">탈락 사유 (선택)</p>
+              <textarea
+                value={rejectionReason}
+                onChange={(e) => setRejectionReason(e.target.value)}
+                rows={2}
+                placeholder="탈락 사유를 입력하세요..."
+                className="w-full text-sm border border-red-200 rounded-lg px-3 py-2 resize-none focus:outline-none focus:ring-2 focus:ring-red-400"
+              />
+              <div className="flex justify-end gap-2 mt-2">
+                <button
+                  onClick={() => { setRejectionPending(false); setRejectionReason(""); }}
+                  className="text-xs text-gray-500 hover:text-gray-700"
+                >
+                  취소
+                </button>
+                <button
+                  onClick={handleTransition}
+                  disabled={isSubmitting}
+                  className="text-xs bg-red-500 text-white px-3 py-1.5 rounded-lg hover:bg-red-600 disabled:opacity-50"
+                >
+                  {isSubmitting ? "저장 중..." : "탈락 확인"}
+                </button>
+              </div>
+            </div>
+          )}
           <button
             onClick={handleTransition}
             disabled={isSubmitting}
