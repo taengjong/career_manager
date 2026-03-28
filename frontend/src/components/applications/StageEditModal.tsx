@@ -75,6 +75,7 @@ export default function StageEditModal({
   const [stages, setStages] = useState<ApplicationStage[]>([]);
   const [newName, setNewName] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState<{ id: number; name: string } | null>(null);
 
   useEffect(() => {
     if (isOpen) setStages([...initialStages].sort((a, b) => a.order - b.order));
@@ -97,7 +98,12 @@ export default function StageEditModal({
   };
 
   const handleDelete = (id: number) => {
-    setStages((prev) => prev.filter((s) => s.id !== id));
+    const stage = stages.find((s) => s.id === id);
+    if (stage?.notes) {
+      setDeleteConfirm({ id, name: stage.name });
+    } else {
+      setStages((prev) => prev.filter((s) => s.id !== id));
+    }
   };
 
   const handleAddStage = () => {
@@ -226,6 +232,33 @@ export default function StageEditModal({
                   {isSaving ? "저장 중..." : "저장"}
                 </button>
               </div>
+              {deleteConfirm && (
+                <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
+                  <div className="bg-white rounded-xl shadow-2xl border border-gray-200 p-6 max-w-xs w-full mx-auto mt-32">
+                    <p className="text-sm font-semibold text-gray-900 mb-2">단계 삭제</p>
+                    <p className="text-sm text-gray-600 mb-4">
+                      <span className="font-medium">"{deleteConfirm.name}"</span> 단계의 노트도 함께 삭제됩니다. 계속할까요?
+                    </p>
+                    <div className="flex justify-end gap-2">
+                      <button
+                        onClick={() => setDeleteConfirm(null)}
+                        className="px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100 rounded-lg"
+                      >
+                        취소
+                      </button>
+                      <button
+                        onClick={() => {
+                          setStages((prev) => prev.filter((s) => s.id !== deleteConfirm.id));
+                          setDeleteConfirm(null);
+                        }}
+                        className="px-3 py-1.5 text-sm bg-red-500 text-white rounded-lg hover:bg-red-600"
+                      >
+                        삭제
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </DialogPanel>
           </TransitionChild>
         </div>
