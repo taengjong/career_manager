@@ -5,7 +5,8 @@ import type { Application, ApplicationStage } from "../types";
 import { api } from "../api/applications";
 import StageTimeline from "../components/applications/StageTimeline";
 import StageEditModal from "../components/applications/StageEditModal";
-import MarkdownEditor from "../components/notes/MarkdownEditor";
+import StageNotesPanel from "../components/applications/StageNotesPanel";
+import CommonNotesPanel from "../components/applications/CommonNotesPanel";
 import StageBadge from "../components/applications/StageBadge";
 import toast from "react-hot-toast";
 
@@ -15,12 +16,14 @@ export default function ApplicationDetailPage() {
   const [application, setApplication] = useState<Application | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [stageEditOpen, setStageEditOpen] = useState(false);
+  const [selectedStageId, setSelectedStageId] = useState<number | null>(null);
 
   const fetchApplication = useCallback(async () => {
     if (!id) return;
     try {
       const data = await api.get(Number(id));
       setApplication(data);
+      setSelectedStageId((prev) => prev ?? data.current_stage_id ?? null);
     } catch {
       toast.error("지원 내역을 불러오지 못했습니다");
       navigate("/applications");
@@ -36,10 +39,20 @@ export default function ApplicationDetailPage() {
 
   const stages = application.stages ?? [];
   const historyStageIds = new Set((application.stage_histories ?? []).map((h) => h.stage_id));
+  const selectedStage = stages.find((s) => s.id === selectedStageId) ?? null;
 
   const handleStagesSaved = (newStages: ApplicationStage[]) => {
     setApplication((prev) => prev ? { ...prev, stages: newStages } : prev);
-    fetchApplication(); // Re-fetch to sync all derived fields
+    fetchApplication();
+  };
+
+  const handleStageNoteSaved = (updatedStage: ApplicationStage) => {
+    setApplication((prev) =>
+      prev ? {
+        ...prev,
+        stages: prev.stages?.map((s) => s.id === updatedStage.id ? updatedStage : s),
+      } : prev
+    );
   };
 
   return (
@@ -73,17 +86,34 @@ export default function ApplicationDetailPage() {
 
       {/* 본문 */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-1">
-          <StageTimeline application={application} onTransition={fetchApplication} />
+        {/* 왼쪽: 타임라인 + 공통 메모 */}
+        <div className="lg:col-span-1 flex flex-col gap-6">
+          <StageTimeline
+            application={application}
+            onTransition={fetchApplication}
+            selectedStageId={selectedStageId}
+            onStageSelect={setSelectedStageId}
+          />
+          <CommonNotesPanel
+            applicationId={application.id}
+            initialValue={application.notes}
+          />
         </div>
+
+        {/* 오른쪽: 단계 노트 */}
         <div className="lg:col-span-2">
-          <div className="bg-white rounded-xl border border-gray-200 p-5">
-            <h3 className="font-semibold text-gray-900 mb-4">면접 준비 노트</h3>
-            <MarkdownEditor
+          {selectedStage ? (
+            <StageNotesPanel
+              key={selectedStage.id}
+              stage={selectedStage}
               applicationId={application.id}
-              initialValue={application.notes}
+              onSaved={handleStageNoteSaved}
             />
-          </div>
+          ) : (
+            <div className="bg-white rounded-xl border border-gray-200 p-8 text-center text-gray-400 text-sm">
+              단계를 선택하면 노트를 작성할 수 있어요
+            </div>
+          )}
         </div>
       </div>
 
