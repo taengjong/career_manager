@@ -24,7 +24,7 @@ class Application(Base):
     status: Mapped[str] = mapped_column(String, default="진행중", nullable=False)
     rejection_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     job_url: Mapped[str | None] = mapped_column(Text)
-    notes_markdown: Mapped[str | None] = mapped_column(Text)
+    notes: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), onupdate=func.now()

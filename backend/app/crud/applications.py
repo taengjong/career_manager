@@ -121,11 +121,11 @@ def update_status(db: Session, app_id: int, data: StatusUpdate) -> Application |
     return application
 
 
-def update_notes(db: Session, app_id: int, notes_markdown: str) -> Application | None:
+def update_notes(db: Session, app_id: int, notes: str) -> Application | None:
     application = get_application(db, app_id)
     if not application:
         return None
-    application.notes_markdown = notes_markdown
+    application.notes = notes
     db.commit()
     db.refresh(application)
     return application

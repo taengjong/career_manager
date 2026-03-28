@@ -74,10 +74,10 @@ def test_update_notes(client):
         "company_name": "배민", "position": "안드로이드", "apply_date": str(date.today())
     }).json()
     res = client.put(f"/api/v1/applications/{created['id']}/notes", json={
-        "notes_markdown": "## 기술 면접 준비\n- [ ] JVM"
+        "notes": "## 기술 면접 준비\n- [ ] JVM"
     })
     assert res.status_code == 200
-    assert "JVM" in res.json()["notes_markdown"]
+    assert "JVM" in res.json()["notes"]
 
 
 def test_filter_by_status(client):

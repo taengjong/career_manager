@@ -22,10 +22,45 @@ def _stage_id_column_exists(db: Session) -> bool:
     return any(row[1] == "stage_id" for row in result)
 
 
+def _old_stage_col_in_histories(db: Session) -> bool:
+    result = db.execute(text("PRAGMA table_info(stage_histories)")).fetchall()
+    return any(row[1] == "stage" for row in result)
+
+
+def _drop_old_stage_columns(db: Session) -> None:
+    """Remove old TEXT stage columns now that FK-based columns are in place."""
+    if _old_stage_col_in_histories(db):
+        db.execute(text("ALTER TABLE stage_histories DROP COLUMN stage"))
+    apps_cols = [r[1] for r in db.execute(text("PRAGMA table_info(applications)")).fetchall()]
+    if "current_stage" in apps_cols:
+        db.execute(text("ALTER TABLE applications DROP COLUMN current_stage"))
+    db.commit()
+
+
+def _run_notes_migration(db: Session) -> None:
+    """Idempotent: rename notes_markdown→notes on applications, add notes to application_stages."""
+    apps_cols = [r[1] for r in db.execute(text("PRAGMA table_info(applications)")).fetchall()]
+    stages_cols = [r[1] for r in db.execute(text("PRAGMA table_info(application_stages)")).fetchall()]
+
+    if "notes_markdown" in apps_cols:
+        if "notes" not in apps_cols:
+            db.execute(text("ALTER TABLE applications ADD COLUMN notes TEXT"))
+            db.execute(text("UPDATE applications SET notes = notes_markdown"))
+        db.execute(text("ALTER TABLE applications DROP COLUMN notes_markdown"))
+
+    if "notes" not in stages_cols:
+        db.execute(text("ALTER TABLE application_stages ADD COLUMN notes TEXT"))
+
+    db.commit()
+
+
 def run_migration(db: Session) -> None:
-    """Idempotent: skips if stage_id column already exists on stage_histories."""
+    """Idempotent: skips data migration if stage_id already exists, but always cleans up old columns."""
     if _stage_id_column_exists(db):
-        return  # Already migrated
+        # Data already migrated — but old TEXT columns may still exist if migration was interrupted
+        _drop_old_stage_columns(db)
+        _run_notes_migration(db)
+        return
 
     print("[migration] Starting flexible-stages migration...")
 
@@ -82,4 +117,9 @@ def run_migration(db: Session) -> None:
             )
 
     db.commit()
+
+    # 5. Drop old TEXT columns now that all data is in FK columns
+    _drop_old_stage_columns(db)
+
+    _run_notes_migration(db)
     print("[migration] Done.")

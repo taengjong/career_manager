@@ -38,7 +38,7 @@ class ApplicationOut(BaseModel):
     status: str
     rejection_reason: str | None
     job_url: str | None
-    notes_markdown: str | None
+    notes: str | None
     created_at: datetime
     updated_at: datetime
 
@@ -52,4 +52,4 @@ class ApplicationDetail(ApplicationOut):
 
 
 class NotesUpdate(BaseModel):
-    notes_markdown: str
+    notes: str

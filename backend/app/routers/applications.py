@@ -95,7 +95,7 @@ def update_status(app_id: int, data: StatusUpdate, db: Session = Depends(get_db)
 
 @router.put("/{app_id}/notes", response_model=ApplicationDetail)
 def update_notes(app_id: int, data: NotesUpdate, db: Session = Depends(get_db)):
-    app = crud.update_notes(db, app_id, data.notes_markdown)
+    app = crud.update_notes(db, app_id, data.notes)
     if not app:
         raise HTTPException(status_code=404, detail="Application not found")
     return _to_detail(app)
