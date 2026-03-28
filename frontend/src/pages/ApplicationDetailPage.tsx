@@ -81,7 +81,7 @@ export default function ApplicationDetailPage() {
             <h3 className="font-semibold text-gray-900 mb-4">면접 준비 노트</h3>
             <MarkdownEditor
               applicationId={application.id}
-              initialValue={application.notes_markdown}
+              initialValue={application.notes}
             />
           </div>
         </div>

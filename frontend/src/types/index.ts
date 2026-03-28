@@ -14,6 +14,7 @@ export interface ApplicationStage {
   application_id: number;
   name: string;
   order: number;
+  notes?: string | null;
   created_at: string;
 }
 
@@ -36,7 +37,7 @@ export interface Application {
   status: ApplicationStatus;
   rejection_reason: string | null;
   job_url: string | null;
-  notes_markdown: string | null;
+  notes: string | null;
   created_at: string;
   updated_at: string;
   // Only present in detail response

@@ -27,8 +27,11 @@ export const api = {
   updateStatus: (id: number, data: StatusUpdate) =>
     client.patch<Application>(`/applications/${id}/status`, data).then((r) => r.data),
 
-  saveNotes: (id: number, notes_markdown: string) =>
-    client.put<Application>(`/applications/${id}/notes`, { notes_markdown }).then((r) => r.data),
+  saveNotes: (id: number, notes: string) =>
+    client.put<Application>(`/applications/${id}/notes`, { notes }).then((r) => r.data),
+
+  saveStageNotes: (appId: number, stageId: number, notes: string) =>
+    client.patch<ApplicationStage>(`/applications/${appId}/stages/${stageId}/notes`, { notes }).then((r) => r.data),
 
   dashboard: () =>
     client.get<DashboardStats>("/dashboard").then((r) => r.data),
