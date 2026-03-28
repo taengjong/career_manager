@@ -3,7 +3,7 @@ def test_models_import():
     from app.models.application import Application, APPLICATION_STATUSES, DEFAULT_STAGES
     from app.models.stage_history import StageHistory
     assert APPLICATION_STATUSES == ["진행중", "합격", "탈락"]
-    assert DEFAULT_STAGES == ["서류", "1차 면접", "2차 면접", "입사 준비"]
+    assert DEFAULT_STAGES == ["서류", "1차 면접", "2차 면접", "입사 준비", "합격", "탈락"]
 
 
 from app.crud.migration import run_migration
@@ -72,7 +72,7 @@ def _make_app(db):
 def test_list_stages(db):
     app = _make_app(db)
     result = stage_crud.list_stages(db, app.id)
-    assert len(result) == 4
+    assert len(result) == 6
     assert result[0].name == "서류"
     assert result[0].order == 1
 
@@ -80,9 +80,9 @@ def test_list_stages(db):
 def test_add_stage(db):
     app = _make_app(db)
     result = stage_crud.add_stage(db, app.id, "코딩테스트")
-    assert len(result) == 5
+    assert len(result) == 7
     new = next(s for s in result if s.name == "코딩테스트")
-    assert new.order == 5
+    assert new.order == 7
 
 
 def test_rename_stage(db):
@@ -106,7 +106,7 @@ def test_delete_stage_not_current(db):
     stages = stage_crud.list_stages(db, app.id)
     last = stages[-1]
     result = stage_crud.delete_stage(db, app.id, last.id)
-    assert len(result) == 3
+    assert len(result) == 5
 
 
 def test_delete_current_stage_raises(db):
@@ -132,8 +132,10 @@ from app.schemas.application import StatusUpdate
 def test_create_application_generates_default_stages(db):
     data = ApplicationCreate(company_name="라인", position="백엔드", apply_date="2026-03-01")
     app = create_application(db, data)
-    assert len(app.stages) == 4
+    assert len(app.stages) == 6
     assert app.stages[0].name == "서류"
+    assert app.stages[4].name == "합격"
+    assert app.stages[5].name == "탈락"
     assert app.current_stage_id == app.stages[0].id
     assert app.status == "진행중"
 
@@ -158,13 +160,88 @@ def test_update_status_to_탈락(db):
 
 
 def test_update_status_합격_to_탈락_is_allowed(db):
-    """합격→탈락 is a permitted transition (only 합격/탈락→진행중 is blocked)."""
+    """합격→탈락 is a permitted transition."""
     data = ApplicationCreate(company_name="배민", position="백엔드", apply_date="2026-03-01")
     app = create_application(db, data)
     update_status(db, app.id, StatusUpdate(status="합격"))
     # 합격→탈락 must NOT raise
     result = update_status(db, app.id, StatusUpdate(status="탈락", rejection_reason="처우 협의 결렬"))
     assert result.status == "탈락"
+
+
+def test_transition_to_합격_stage_sets_status(db):
+    data = ApplicationCreate(company_name="카카오", position="백엔드", apply_date="2026-03-01")
+    app = create_application(db, data)
+    합격_stage = next(s for s in app.stages if s.name == "합격")
+    updated = transition_stage(db, app.id, StageTransition(
+        stage_id=합격_stage.id, entered_at="2026-03-15"
+    ))
+    assert updated.status == "합격"
+    assert updated.rejection_reason is None
+    assert updated.current_stage_id == 합격_stage.id
+
+
+def test_transition_to_탈락_stage_sets_status_and_reason(db):
+    data = ApplicationCreate(company_name="네이버", position="프론트", apply_date="2026-03-01")
+    app = create_application(db, data)
+    탈락_stage = next(s for s in app.stages if s.name == "탈락")
+    updated = transition_stage(db, app.id, StageTransition(
+        stage_id=탈락_stage.id, entered_at="2026-03-15",
+        rejection_reason="서류 탈락"
+    ))
+    assert updated.status == "탈락"
+    assert updated.rejection_reason == "서류 탈락"
+
+
+def test_transition_to_non_terminal_resets_status(db):
+    """Transitioning from 합격/탈락 back to a normal stage resets status to 진행중."""
+    data = ApplicationCreate(company_name="토스", position="iOS", apply_date="2026-03-01")
+    app = create_application(db, data)
+    합격_stage = next(s for s in app.stages if s.name == "합격")
+    서류_stage = app.stages[0]
+    # First go to 합격
+    transition_stage(db, app.id, StageTransition(stage_id=합격_stage.id, entered_at="2026-03-15"))
+    # Then revert to 서류
+    updated = transition_stage(db, app.id, StageTransition(stage_id=서류_stage.id, entered_at="2026-03-20"))
+    assert updated.status == "진행중"
+    assert updated.rejection_reason is None
+
+
+def test_transition_to_non_terminal_stage_no_status_change(db):
+    """Transitioning between normal stages when status is 진행중 does NOT change status."""
+    data = ApplicationCreate(company_name="쿠팡", position="BE", apply_date="2026-03-01")
+    app = create_application(db, data)
+    assert app.status == "진행중"
+    second_stage = app.stages[1]  # 1차 면접
+    updated = transition_stage(db, app.id, StageTransition(
+        stage_id=second_stage.id, entered_at="2026-03-10"
+    ))
+    assert updated.status == "진행중"  # unchanged
+
+
+def test_update_status_accepts_진행중(db):
+    data = ApplicationCreate(company_name="당근", position="iOS", apply_date="2026-03-01")
+    app = create_application(db, data)
+    # Move to 탈락
+    update_status(db, app.id, StatusUpdate(status="탈락", rejection_reason="서류 탈락"))
+    # Revert to 진행중
+    updated = update_status(db, app.id, StatusUpdate(status="진행중"))
+    assert updated.status == "진행중"
+    assert updated.rejection_reason is None
+
+
+def test_update_status_진행중_via_api(client):
+    r = client.post("/api/v1/applications", json={
+        "company_name": "라인", "position": "백엔드", "apply_date": "2026-03-01"
+    })
+    app_id = r.json()["id"]
+    # Move to 탈락
+    client.patch(f"/api/v1/applications/{app_id}/status", json={"status": "탈락", "rejection_reason": "서류 탈락"})
+    # Revert to 진행중
+    r2 = client.patch(f"/api/v1/applications/{app_id}/status", json={"status": "진행중"})
+    assert r2.status_code == 200
+    assert r2.json()["status"] == "진행중"
+    assert r2.json()["rejection_reason"] is None
 
 
 def test_dashboard_by_status(db):
@@ -190,7 +267,7 @@ def test_get_application_detail_includes_stages(client):
     r2 = client.get(f"/api/v1/applications/{app_id}")
     body = r2.json()
     assert "stages" in body
-    assert len(body["stages"]) == 4
+    assert len(body["stages"]) == 6
     assert body["stages"][0]["name"] == "서류"
     assert body["status"] == "진행중"
     assert body["current_stage_name"] == "서류"
