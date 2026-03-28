@@ -26,27 +26,27 @@ export default function KanbanBoard({ applications }: Props) {
     const { active, over } = event;
     if (!over) return;
 
-    const targetStatus = over.id as ApplicationStatus;
-    if (!APPLICATION_STATUSES.includes(targetStatus)) return;
+    // over.id can be a column status string OR a card id (number)
+    const overIdStr = String(over.id);
+    const targetStatus: ApplicationStatus | undefined =
+      APPLICATION_STATUSES.includes(overIdStr as ApplicationStatus)
+        ? (overIdStr as ApplicationStatus)
+        : applications.find((a) => a.id === Number(over.id))?.status;
+
+    if (!targetStatus) return;
 
     const app = applications.find((a) => a.id === Number(active.id));
     if (!app || app.status === targetStatus) return;
-
-    // Block reverse to 진행중
-    if (targetStatus === "진행중") {
-      toast.error("ApplicationForm에서 상태를 변경해주세요");
-      return;
-    }
 
     if (targetStatus === "탈락") {
       setPendingRejection(app);
       return;
     }
 
-    // 합격
+    // 합격 or 진행중
     try {
-      await updateStatus(app.id, { status: "합격" });
-      toast.success(`${app.company_name} → 합격`);
+      await updateStatus(app.id, { status: targetStatus });
+      toast.success(`${app.company_name} → ${targetStatus}`);
     } catch {
       toast.error("상태 변경에 실패했습니다");
     }
