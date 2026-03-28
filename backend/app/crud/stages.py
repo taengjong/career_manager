@@ -59,6 +59,20 @@ def reorder_stages(db: Session, application_id: int, stage_ids: list[int]) -> li
     return list_stages(db, application_id)
 
 
+def update_stage_notes(db: Session, application_id: int, stage_id: int, notes: str) -> ApplicationStage:
+    stage = (
+        db.query(ApplicationStage)
+        .filter(ApplicationStage.id == stage_id, ApplicationStage.application_id == application_id)
+        .first()
+    )
+    if not stage:
+        raise ValueError("Stage not found")
+    stage.notes = notes
+    db.commit()
+    db.refresh(stage)
+    return stage
+
+
 def delete_stage(db: Session, application_id: int, stage_id: int) -> list[ApplicationStage]:
     app = db.query(Application).filter(Application.id == application_id).first()
     if app and app.current_stage_id == stage_id:

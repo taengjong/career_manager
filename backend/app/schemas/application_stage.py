@@ -8,6 +8,7 @@ class ApplicationStageOut(BaseModel):
     application_id: int
     name: str
     order: int
+    notes: str | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -23,3 +24,7 @@ class StageRename(BaseModel):
 
 class StageReorder(BaseModel):
     stage_ids: list[int]
+
+
+class StageNotesUpdate(BaseModel):
+    notes: str
