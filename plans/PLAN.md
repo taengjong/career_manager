@@ -1,14 +1,14 @@
-# Default Stages (합격/탈락) + Kanban Bug Fixes Implementation Plan
+# Kanban Card Three-Dot Menu Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add 합격/탈락 as default stages with auto-status transitions, fix kanban drag dropping to 진행중, and fix drop detection failing when dragging over existing cards in a column.
+**Goal:** Add a ⋮ menu button to the top-right of each KanbanCard that opens a dropdown with 수정 (edit) and 삭제 (delete) actions.
 
-**Architecture:** Backend changes first (schemas → CRUD → tests), then frontend changes (types → kanban → stage timeline). Each task is independently testable. The auto-status logic lives in `transition_stage` in `crud/applications.py` — when transitioning to a stage named "합격" or "탈락" the application status is updated in the same DB commit. Reverting to a non-terminal stage resets status to 진행중.
+**Architecture:** `KanbanCard` gains a local dropdown menu with `onEdit`/`onDelete` callbacks. `KanbanColumn` threads those callbacks from `KanbanBoard`. `KanbanBoard` owns modal state (`editingId`, `deletingId`) and renders `ApplicationForm` for editing and a local `ConfirmDeleteDialog` for deletion.
 
-**Tech Stack:** FastAPI + SQLAlchemy 2 + SQLite (backend), React 18 + TypeScript + Tailwind CSS + @dnd-kit (frontend)
+**Tech Stack:** React 18, TypeScript, Tailwind CSS, @dnd-kit (drag isolation requires `onPointerDown` stopPropagation), Headless UI (ApplicationForm already uses Dialog), Zustand (`deleteApplication`, `updateApplication` in store)
 
-**Spec:** `docs/superpowers/specs/2026-03-28-default-stages-kanban-fixes-design.md`
+**Spec:** `docs/superpowers/specs/2026-04-01-kanban-card-menu-design.md`
 
 ---
 
@@ -16,524 +16,510 @@
 
 | File | Change |
 |------|--------|
-| `backend/app/models/application.py` | Add "합격", "탈락" to `DEFAULT_STAGES` |
-| `backend/app/schemas/application.py` | `StatusUpdate.status` → accept "진행중" too |
-| `backend/app/schemas/stage_history.py` | Add `rejection_reason: str \| None = None` to `StageTransition` |
-| `backend/app/crud/applications.py` | `update_status`: remove revert guard, clear rejection_reason on 진행중; `transition_stage`: auto-update status |
-| `backend/tests/test_stages.py` | New tests for auto-status, revert, 진행중 acceptance |
-| `frontend/src/types/index.ts` | `StatusUpdate.status` → `ApplicationStatus`; add `rejection_reason` to `StageTransition` |
-| `frontend/src/components/kanban/KanbanBoard.tsx` | Remove 진행중 block; fix over.id resolution |
-| `frontend/src/components/applications/StageTimeline.tsx` | Add rejectionPending state + 탈락 confirmation panel |
+| `frontend/src/components/kanban/KanbanCard.tsx` | Add ⋮ button, dropdown, `menuRef`, outside-click handler, `onEdit`/`onDelete` props |
+| `frontend/src/components/kanban/KanbanColumn.tsx` | Add `onEdit`/`onDelete` props, forward to KanbanCard |
+| `frontend/src/components/kanban/KanbanBoard.tsx` | Add `editingId`/`deletingId` state, `ApplicationForm` modal, `ConfirmDeleteDialog`, pass callbacks |
 
 ---
 
-## Task 1: Backend schemas
+## Task 1: Add ⋮ button and dropdown to KanbanCard
 
 **Files:**
-- Modify: `backend/app/schemas/application.py:25-27`
-- Modify: `backend/app/schemas/stage_history.py:17-20`
+- Modify: `frontend/src/components/kanban/KanbanCard.tsx`
 
-- [ ] **Step 1: Update `StatusUpdate.status` to accept 진행중**
+**Context:**
+- The card div has `{...listeners}` spread on it. dnd-kit attaches on `pointerdown`, so the button must call `e.stopPropagation()` on `onPointerDown` — not just `onClick`.
+- The dropdown's outside-click handler uses `menuRef.current?.contains(e.target)` to avoid a race condition where the same pointerdown event that opens the menu immediately closes it via the document listener.
+- The card root div needs `relative` class for the absolutely-positioned button and dropdown.
 
-In `backend/app/schemas/application.py`, change line 26:
-```python
-class StatusUpdate(BaseModel):
-    status: Literal["진행중", "합격", "탈락"]
-    rejection_reason: str | None = None
-```
+Current `KanbanCard.tsx`:
+```tsx
+// frontend/src/components/kanban/KanbanCard.tsx
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { useNavigate } from "react-router-dom";
+import type { Application } from "../../types";
+import StageBadge from "../applications/StageBadge";
+import { format } from "date-fns";
+import { ko } from "date-fns/locale";
 
-- [ ] **Step 2: Add `rejection_reason` to `StageTransition`**
+interface Props {
+  application: Application;
+}
 
-In `backend/app/schemas/stage_history.py`, change lines 17–20:
-```python
-class StageTransition(BaseModel):
-    stage_id: int
-    entered_at: date
-    memo: str | None = None
-    rejection_reason: str | None = None
-```
-
-- [ ] **Step 3: Run existing tests to confirm no regression**
-
-```bash
-cd /path/to/project/backend && python3 -m pytest tests/ -v 2>&1 | tail -15
-```
-Expected: all 40 tests pass (StatusUpdate("탈락", ...) still works, StageTransition still works)
-
-- [ ] **Step 4: Commit**
-
-```bash
-git add backend/app/schemas/application.py backend/app/schemas/stage_history.py
-git commit -m "feat: StatusUpdate accepts 진행중; StageTransition adds rejection_reason"
-```
-
----
-
-## Task 2: Backend CRUD — DEFAULT_STAGES + auto-status + revert fix
-
-**Files:**
-- Modify: `backend/app/models/application.py:8`
-- Modify: `backend/app/crud/applications.py:89-121`
-
-- [ ] **Step 1: Add 합격/탈락 to DEFAULT_STAGES**
-
-In `backend/app/models/application.py`, change line 8:
-```python
-DEFAULT_STAGES = ["서류", "1차 면접", "2차 면접", "입사 준비", "합격", "탈락"]
-```
-
-- [ ] **Step 2: Update `transition_stage` for auto-status**
-
-In `backend/app/crud/applications.py`, replace `transition_stage` (lines 89–103):
-```python
-def transition_stage(db: Session, app_id: int, data: StageTransition) -> Application | None:
-    application = get_application(db, app_id)
-    if not application:
-        return None
-    application.current_stage_id = data.stage_id
-    history = StageHistory(
-        application_id=app_id,
-        stage_id=data.stage_id,
-        entered_at=data.entered_at,
-        memo=data.memo,
-    )
-    db.add(history)
-    # Auto-update status based on stage name
-    stage = db.query(ApplicationStage).filter(ApplicationStage.id == data.stage_id).first()
-    if stage:
-        if stage.name == "합격":
-            application.status = "합격"
-            application.rejection_reason = None
-        elif stage.name == "탈락":
-            application.status = "탈락"
-            application.rejection_reason = data.rejection_reason
-        elif application.status in ("합격", "탈락"):
-            # Non-terminal stage: reset to 진행중
-            application.status = "진행중"
-            application.rejection_reason = None
-    db.commit()
-    db.refresh(application)
-    return application
-```
-
-You'll need to add `ApplicationStage` to the imports at the top of `crud/applications.py`. It's already imported:
-```python
-from app.models.application_stage import ApplicationStage
-```
-(Verify this import exists — if not, add it.)
-
-- [ ] **Step 3: Update `update_status` — remove guard, handle 진행중**
-
-Replace `update_status` (lines 106–121):
-```python
-def update_status(db: Session, app_id: int, data: StatusUpdate) -> Application | None:
-    application = get_application(db, app_id)
-    if not application:
-        return None
-    application.status = data.status
-    if data.status == "진행중":
-        application.rejection_reason = None
-    elif data.status == "탈락":
-        application.rejection_reason = data.rejection_reason
-    elif data.status == "합격":
-        application.rejection_reason = None
-    db.commit()
-    db.refresh(application)
-    return application
-```
-
-(The old guard `if application.status in ("합격", "탈락") and data.status not in ("합격", "탈락")` is removed entirely.)
-
-- [ ] **Step 4: Run existing tests**
-
-```bash
-cd backend && python3 -m pytest tests/ -v 2>&1 | tail -15
-```
-Expected: **three** tests will now FAIL (expected — all fixed in Task 3):
-- `test_list_stages` — expects 4 stages, now gets 6
-- `test_create_application_generates_default_stages` — expects 4 stages, now gets 6
-- `test_get_application_detail_includes_stages` — expects 4 stages, now gets 6
-
-After Task 1's schema change, one more test already fails:
-- `test_patch_status_진행중_returns_422` — now returns 200 instead of 422 (also fixed in Task 3)
-
-- [ ] **Step 5: Commit**
-
-```bash
-git add backend/app/models/application.py backend/app/crud/applications.py
-git commit -m "feat: add 합격/탈락 to DEFAULT_STAGES; auto-status on transition; allow revert to 진행중"
-```
-
----
-
-## Task 3: Backend tests
-
-**Files:**
-- Modify: `backend/tests/test_stages.py`
-
-- [ ] **Step 1: Fix three tests that break due to DEFAULT_STAGES expansion**
-
-**`test_list_stages`** (line 75): change `== 4` to `== 6`
-```python
-def test_list_stages(db):
-    app = _make_app(db)
-    result = stage_crud.list_stages(db, app.id)
-    assert len(result) == 6
-    assert result[0].name == "서류"
-    assert result[0].order == 1
-```
-
-**`test_create_application_generates_default_stages`** (line 132): update to expect 6 stages:
-```python
-def test_create_application_generates_default_stages(db):
-    data = ApplicationCreate(company_name="라인", position="백엔드", apply_date="2026-03-01")
-    app = create_application(db, data)
-    assert len(app.stages) == 6
-    assert app.stages[0].name == "서류"
-    assert app.stages[4].name == "합격"
-    assert app.stages[5].name == "탈락"
-    assert app.current_stage_id == app.stages[0].id
-    assert app.status == "진행중"
-```
-
-**`test_get_application_detail_includes_stages`** (line 182): change `== 4` to `== 6`:
-```python
-    assert len(body["stages"]) == 6
-```
-
-- [ ] **Step 2: Delete/rewrite `test_patch_status_진행중_returns_422`**
-
-This test (line 238) asserts a 422 response when sending `{"status": "진행중"}`. After Task 1's schema change, this now returns 200. **Delete this test** and replace it with the positive test that's added in Step 3 below (`test_update_status_진행중_via_api`).
-
-- [ ] **Step 3: Update stale docstring on `test_update_status_합격_to_탈락_is_allowed`**
-
-Change the docstring on line 161 from:
-```python
-"""합격→탈락 is a permitted transition (only 합격/탈락→진행중 is blocked)."""
-```
-to:
-```python
-"""합격→탈락 is a permitted transition."""
-```
-
-- [ ] **Step 4: Add new tests**
-
-Add these tests after `test_update_status_합격_to_탈락_is_allowed`:
-
-```python
-def test_transition_to_합격_stage_sets_status(db):
-    data = ApplicationCreate(company_name="카카오", position="백엔드", apply_date="2026-03-01")
-    app = create_application(db, data)
-    합격_stage = next(s for s in app.stages if s.name == "합격")
-    updated = transition_stage(db, app.id, StageTransition(
-        stage_id=합격_stage.id, entered_at="2026-03-15"
-    ))
-    assert updated.status == "합격"
-    assert updated.rejection_reason is None
-    assert updated.current_stage_id == 합격_stage.id
-
-
-def test_transition_to_탈락_stage_sets_status_and_reason(db):
-    data = ApplicationCreate(company_name="네이버", position="프론트", apply_date="2026-03-01")
-    app = create_application(db, data)
-    탈락_stage = next(s for s in app.stages if s.name == "탈락")
-    updated = transition_stage(db, app.id, StageTransition(
-        stage_id=탈락_stage.id, entered_at="2026-03-15",
-        rejection_reason="서류 탈락"
-    ))
-    assert updated.status == "탈락"
-    assert updated.rejection_reason == "서류 탈락"
-
-
-def test_transition_to_non_terminal_resets_status(db):
-    """Transitioning from 합격/탈락 back to a normal stage resets status to 진행중."""
-    data = ApplicationCreate(company_name="토스", position="iOS", apply_date="2026-03-01")
-    app = create_application(db, data)
-    합격_stage = next(s for s in app.stages if s.name == "합격")
-    서류_stage = app.stages[0]
-    # First go to 합격
-    transition_stage(db, app.id, StageTransition(stage_id=합격_stage.id, entered_at="2026-03-15"))
-    # Then revert to 서류
-    updated = transition_stage(db, app.id, StageTransition(stage_id=서류_stage.id, entered_at="2026-03-20"))
-    assert updated.status == "진행중"
-    assert updated.rejection_reason is None
-
-
-def test_update_status_accepts_진행중(db):
-    data = ApplicationCreate(company_name="당근", position="iOS", apply_date="2026-03-01")
-    app = create_application(db, data)
-    # Move to 탈락
-    update_status(db, app.id, StatusUpdate(status="탈락", rejection_reason="서류 탈락"))
-    # Revert to 진행중
-    updated = update_status(db, app.id, StatusUpdate(status="진행중"))
-    assert updated.status == "진행중"
-    assert updated.rejection_reason is None
-
-
-def test_transition_to_non_terminal_stage_no_status_change(db):
-    """Transitioning between normal stages when status is 진행중 does NOT change status."""
-    data = ApplicationCreate(company_name="쿠팡", position="BE", apply_date="2026-03-01")
-    app = create_application(db, data)
-    assert app.status == "진행중"
-    second_stage = app.stages[1]  # 1차 면접
-    updated = transition_stage(db, app.id, StageTransition(
-        stage_id=second_stage.id, entered_at="2026-03-10"
-    ))
-    assert updated.status == "진행중"  # unchanged
-
-
-def test_update_status_진행중_via_api(client):
-    r = client.post("/api/v1/applications", json={
-        "company_name": "라인", "position": "백엔드", "apply_date": "2026-03-01"
-    })
-    app_id = r.json()["id"]
-    # Move to 탈락
-    client.patch(f"/api/v1/applications/{app_id}/status", json={"status": "탈락", "rejection_reason": "서류 탈락"})
-    # Revert to 진행중
-    r2 = client.patch(f"/api/v1/applications/{app_id}/status", json={"status": "진행중"})
-    assert r2.status_code == 200
-    assert r2.json()["status"] == "진행중"
-    assert r2.json()["rejection_reason"] is None
-```
-
-- [ ] **Step 5: Run all tests**
-
-```bash
-cd backend && python3 -m pytest tests/ -v 2>&1 | tail -20
-```
-Expected: all tests pass (39 existing after deleting 1 + 6 new = 45 total)
-
-- [ ] **Step 6: Commit**
-
-```bash
-git add backend/tests/test_stages.py
-git commit -m "test: add auto-status transition tests and 진행중 revert tests; update stage count assertions"
-```
-
----
-
-## Task 4: Frontend types
-
-**Files:**
-- Modify: `frontend/src/types/index.ts:66-69`
-
-- [ ] **Step 1: Update `StatusUpdate` and `StageTransition`**
-
-In `frontend/src/types/index.ts`:
-
-Change `StatusUpdate` (around line 66):
-```typescript
-export interface StatusUpdate {
-  status: ApplicationStatus;
-  rejection_reason?: string | null;
+export default function KanbanCard({ application }: Props) {
+  const navigate = useNavigate();
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
+    useSortable({ id: application.id });
+  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
+  const stageLabel = application.status === "탈락" && application.current_stage_name
+    ? `${application.current_stage_name}에서 탈락`
+    : (application.current_stage_name ?? "—");
+  return (
+    <div ref={setNodeRef} style={style} {...attributes} {...listeners}
+      className="bg-white rounded-lg p-3 shadow-sm border border-gray-100 cursor-grab hover:shadow-md transition-shadow"
+      onClick={() => navigate(`/applications/${application.id}`)}>
+      <p className="font-semibold text-gray-900 text-sm">{application.company_name}</p>
+      <p className="text-xs text-gray-500 mt-0.5">{application.position}</p>
+      <div className="flex items-center justify-between mt-2">
+        <StageBadge label={stageLabel} status={application.status} />
+        <p className="text-xs text-gray-400">{format(new Date(application.apply_date), "M/d", { locale: ko })}</p>
+      </div>
+    </div>
+  );
 }
 ```
 
-Add `rejection_reason` to the existing `StageTransition` interface (around line 60):
-```typescript
-export interface StageTransition {
-  stage_id: number;
-  entered_at: string;
-  memo?: string;
-  rejection_reason?: string | null;
+- [ ] **Step 1: Replace KanbanCard.tsx with the new implementation**
+
+Write this complete file:
+
+```tsx
+// frontend/src/components/kanban/KanbanCard.tsx
+import { useState, useRef, useEffect } from "react";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { useNavigate } from "react-router-dom";
+import type { Application } from "../../types";
+import StageBadge from "../applications/StageBadge";
+import { format } from "date-fns";
+import { ko } from "date-fns/locale";
+
+interface Props {
+  application: Application;
+  onEdit: () => void;
+  onDelete: () => void;
+}
+
+export default function KanbanCard({ application, onEdit, onDelete }: Props) {
+  const navigate = useNavigate();
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
+    useSortable({ id: application.id });
+  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
+  const stageLabel = application.status === "탈락" && application.current_stage_name
+    ? `${application.current_stage_name}에서 탈락`
+    : (application.current_stage_name ?? "—");
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handler = (e: PointerEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", handler);
+    return () => document.removeEventListener("pointerdown", handler);
+  }, [menuOpen]);
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      {...attributes}
+      {...listeners}
+      className="relative bg-white rounded-lg p-3 shadow-sm border border-gray-100 cursor-grab hover:shadow-md transition-shadow"
+      onClick={() => navigate(`/applications/${application.id}`)}
+    >
+      {/* ⋮ menu button */}
+      <button
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => { e.stopPropagation(); setMenuOpen((v) => !v); }}
+        className="absolute top-2 right-2 p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-600 leading-none"
+        aria-label="메뉴"
+      >
+        ⋮
+      </button>
+
+      {/* Dropdown */}
+      {menuOpen && (
+        <div
+          ref={menuRef}
+          className="absolute top-6 right-2 z-20 bg-white border border-gray-200 rounded-lg shadow-lg py-1 min-w-[80px]"
+        >
+          <button
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); setMenuOpen(false); onEdit(); }}
+            className="w-full text-left px-3 py-1.5 text-sm hover:bg-gray-50"
+          >
+            수정
+          </button>
+          <button
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); setMenuOpen(false); onDelete(); }}
+            className="w-full text-left px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
+          >
+            삭제
+          </button>
+        </div>
+      )}
+
+      <p className="font-semibold text-gray-900 text-sm pr-6">{application.company_name}</p>
+      <p className="text-xs text-gray-500 mt-0.5">{application.position}</p>
+      <div className="flex items-center justify-between mt-2">
+        <StageBadge label={stageLabel} status={application.status} />
+        <p className="text-xs text-gray-400">{format(new Date(application.apply_date), "M/d", { locale: ko })}</p>
+      </div>
+    </div>
+  );
 }
 ```
 
-- [ ] **Step 2: Build check**
+Key changes vs original:
+- Added `onEdit`/`onDelete` props
+- Added `menuOpen` state and `menuRef`
+- Added `useEffect` outside-click handler (ref-based, avoids race condition)
+- Added `relative` to card div class
+- Added `pr-6` to company name paragraph (space for ⋮ button)
+- Added ⋮ button (absolute top-right, `onPointerDown` stops propagation)
+- Added dropdown div (conditionally rendered, wrapped in `menuRef`)
 
-```bash
-cd frontend && npm run build 2>&1 | grep -E "error|Error" | head -20
-```
-Expected: no TypeScript errors
+- [ ] **Step 2: Verify TypeScript compiles**
+
+Run: `cd frontend && npx tsc --noEmit`
+Expected: Errors about `KanbanCard` missing `onEdit`/`onDelete` props in KanbanColumn (will be fixed in Task 2) — NOT errors within KanbanCard.tsx itself
 
 - [ ] **Step 3: Commit**
 
 ```bash
-git add frontend/src/types/index.ts
-git commit -m "feat: update StatusUpdate and StageTransition types for 진행중 revert and rejection_reason"
+git add frontend/src/components/kanban/KanbanCard.tsx
+git commit -m "feat: add three-dot menu button and dropdown to KanbanCard"
 ```
 
 ---
 
-## Task 5: Kanban bug fixes
+## Task 2: Thread onEdit/onDelete through KanbanColumn
+
+**Files:**
+- Modify: `frontend/src/components/kanban/KanbanColumn.tsx`
+
+**Context:**
+- `KanbanColumn` renders `KanbanCard`. After Task 1, `KanbanCard` requires `onEdit` and `onDelete` — TypeScript errors until `KanbanColumn` passes them.
+- `KanbanColumn` doesn't own state; it just receives and forwards the callbacks.
+
+Current `KanbanColumn.tsx`:
+```tsx
+// frontend/src/components/kanban/KanbanColumn.tsx
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { useDroppable } from "@dnd-kit/core";
+import type { Application, ApplicationStatus } from "../../types";
+import KanbanCard from "./KanbanCard";
+
+const COLUMN_STYLES: Record<ApplicationStatus, { header: string; bg: string }> = {
+  진행중: { header: "text-blue-700", bg: "bg-blue-50" },
+  합격: { header: "text-green-700", bg: "bg-green-50" },
+  탈락: { header: "text-red-700", bg: "bg-red-50" },
+};
+
+interface Props {
+  status: ApplicationStatus;
+  applications: Application[];
+}
+
+export default function KanbanColumn({ status, applications }: Props) {
+  const { setNodeRef } = useDroppable({ id: status });
+  const { header, bg } = COLUMN_STYLES[status];
+
+  return (
+    <div className={`flex flex-col gap-2 min-w-[200px] w-64 rounded-xl p-3 ${bg}`}>
+      <div className="flex items-center justify-between mb-1">
+        <span className={`text-sm font-semibold ${header}`}>{status}</span>
+        <span className="text-xs text-gray-400">{applications.length}</span>
+      </div>
+      <SortableContext items={applications.map((a) => a.id)} strategy={verticalListSortingStrategy}>
+        <div ref={setNodeRef} className="flex flex-col gap-2 min-h-[60px]">
+          {applications.map((app) => (
+            <KanbanCard key={app.id} application={app} />
+          ))}
+        </div>
+      </SortableContext>
+    </div>
+  );
+}
+```
+
+- [ ] **Step 1: Write the updated KanbanColumn.tsx**
+
+```tsx
+// frontend/src/components/kanban/KanbanColumn.tsx
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { useDroppable } from "@dnd-kit/core";
+import type { Application, ApplicationStatus } from "../../types";
+import KanbanCard from "./KanbanCard";
+
+const COLUMN_STYLES: Record<ApplicationStatus, { header: string; bg: string }> = {
+  진행중: { header: "text-blue-700", bg: "bg-blue-50" },
+  합격: { header: "text-green-700", bg: "bg-green-50" },
+  탈락: { header: "text-red-700", bg: "bg-red-50" },
+};
+
+interface Props {
+  status: ApplicationStatus;
+  applications: Application[];
+  onEdit: (id: number) => void;
+  onDelete: (id: number) => void;
+}
+
+export default function KanbanColumn({ status, applications, onEdit, onDelete }: Props) {
+  const { setNodeRef } = useDroppable({ id: status });
+  const { header, bg } = COLUMN_STYLES[status];
+
+  return (
+    <div className={`flex flex-col gap-2 min-w-[200px] w-64 rounded-xl p-3 ${bg}`}>
+      <div className="flex items-center justify-between mb-1">
+        <span className={`text-sm font-semibold ${header}`}>{status}</span>
+        <span className="text-xs text-gray-400">{applications.length}</span>
+      </div>
+      <SortableContext items={applications.map((a) => a.id)} strategy={verticalListSortingStrategy}>
+        <div ref={setNodeRef} className="flex flex-col gap-2 min-h-[60px]">
+          {applications.map((app) => (
+            <KanbanCard
+              key={app.id}
+              application={app}
+              onEdit={() => onEdit(app.id)}
+              onDelete={() => onDelete(app.id)}
+            />
+          ))}
+        </div>
+      </SortableContext>
+    </div>
+  );
+}
+```
+
+- [ ] **Step 2: Verify TypeScript compiles**
+
+Run: `cd frontend && npx tsc --noEmit`
+Expected: Errors about `KanbanColumn` missing `onEdit`/`onDelete` in KanbanBoard (will be fixed in Task 3) — NOT errors within KanbanColumn.tsx itself
+
+- [ ] **Step 3: Commit**
+
+```bash
+git add frontend/src/components/kanban/KanbanColumn.tsx
+git commit -m "feat: thread onEdit/onDelete props through KanbanColumn"
+```
+
+---
+
+## Task 3: Add edit modal and delete confirmation to KanbanBoard
 
 **Files:**
 - Modify: `frontend/src/components/kanban/KanbanBoard.tsx`
 
-- [ ] **Step 1: Fix over.id resolution (Bug B)**
+**Context:**
 
-Replace the current `handleDragEnd` function in `KanbanBoard.tsx`:
+`KanbanBoard` currently:
+- Imports: `useState`, `DndContext`, `KanbanColumn`, `RejectionModal`, `useApplicationStore`, `toast`
+- State: `pendingRejection: Application | null`
+- Renders `KanbanColumn` without `onEdit`/`onDelete` (TypeScript error after Task 2)
 
+New additions:
+- `editingId: number | null` — which application is being edited
+- `deletingId: number | null` — which application is pending deletion
+- `deleteApplication` from store (already exists: `(id: number) => Promise<void>`)
+- `ApplicationForm` import from `../applications/ApplicationForm`
+- Local `ConfirmDeleteDialog` function component (defined at bottom of same file)
+
+`ApplicationForm` signature:
 ```typescript
-const handleDragEnd = async (event: DragEndEvent) => {
-  const { active, over } = event;
-  if (!over) return;
+interface Props {
+  isOpen: boolean;
+  onClose: () => void;
+  editTarget?: Application;
+}
+```
+It calls `onClose()` internally after a successful save — no `onSaved` callback needed.
 
-  // over.id can be a column status string OR a card id (number)
-  const overIdStr = String(over.id);
-  const targetStatus: ApplicationStatus | undefined =
-    APPLICATION_STATUSES.includes(overIdStr as ApplicationStatus)
-      ? (overIdStr as ApplicationStatus)
-      : applications.find((a) => a.id === Number(over.id))?.status;
+- [ ] **Step 1: Write the updated KanbanBoard.tsx**
 
-  if (!targetStatus) return;
+```tsx
+// frontend/src/components/kanban/KanbanBoard.tsx
+import { useState } from "react";
+import { DndContext, closestCorners, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
+import type { DragEndEvent } from "@dnd-kit/core";
+import type { Application, ApplicationStatus } from "../../types";
+import { APPLICATION_STATUSES } from "../../types";
+import KanbanColumn from "./KanbanColumn";
+import RejectionModal from "./RejectionModal";
+import ApplicationForm from "../applications/ApplicationForm";
+import { useApplicationStore } from "../../store/applicationStore";
+import toast from "react-hot-toast";
 
-  const app = applications.find((a) => a.id === Number(active.id));
-  if (!app || app.status === targetStatus) return;
+interface Props {
+  applications: Application[];
+}
 
-  if (targetStatus === "탈락") {
-    setPendingRejection(app);
-    return;
-  }
+export default function KanbanBoard({ applications }: Props) {
+  const { updateStatus, deleteApplication } = useApplicationStore();
+  const [pendingRejection, setPendingRejection] = useState<Application | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
-  // 합격 or 진행중
-  try {
-    await updateStatus(app.id, { status: targetStatus });
-    toast.success(`${app.company_name} → ${targetStatus}`);
-  } catch {
-    toast.error("상태 변경에 실패했습니다");
-  }
-};
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
+  );
+
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over) return;
+
+    const overIdStr = String(over.id);
+    const targetStatus: ApplicationStatus | undefined =
+      APPLICATION_STATUSES.includes(overIdStr as ApplicationStatus)
+        ? (overIdStr as ApplicationStatus)
+        : applications.find((a) => a.id === Number(over.id))?.status;
+
+    if (!targetStatus) return;
+
+    const app = applications.find((a) => a.id === Number(active.id));
+    if (!app || app.status === targetStatus) return;
+
+    if (targetStatus === "탈락") {
+      setPendingRejection(app);
+      return;
+    }
+
+    try {
+      await updateStatus(app.id, { status: targetStatus });
+      toast.success(`${app.company_name} → ${targetStatus}`);
+    } catch {
+      toast.error("상태 변경에 실패했습니다");
+    }
+  };
+
+  const handleRejectionConfirm = async (reason: string | null) => {
+    if (!pendingRejection) return;
+    const app = pendingRejection;
+    setPendingRejection(null);
+    try {
+      await updateStatus(app.id, { status: "탈락", rejection_reason: reason });
+      toast.success(`${app.company_name} → 탈락`);
+    } catch {
+      toast.error("상태 변경에 실패했습니다");
+    }
+  };
+
+  const byStatus = APPLICATION_STATUSES.reduce<Record<ApplicationStatus, Application[]>>(
+    (acc, status) => {
+      acc[status] = applications.filter((a) => a.status === status);
+      return acc;
+    },
+    {} as Record<ApplicationStatus, Application[]>
+  );
+
+  return (
+    <>
+      <DndContext sensors={sensors} collisionDetection={closestCorners} onDragEnd={handleDragEnd}>
+        <div className="flex gap-3 overflow-x-auto pb-4">
+          {APPLICATION_STATUSES.map((status) => (
+            <KanbanColumn
+              key={status}
+              status={status}
+              applications={byStatus[status]}
+              onEdit={(id) => setEditingId(id)}
+              onDelete={(id) => setDeletingId(id)}
+            />
+          ))}
+        </div>
+      </DndContext>
+
+      <RejectionModal
+        isOpen={!!pendingRejection}
+        companyName={pendingRejection?.company_name ?? ""}
+        onConfirm={handleRejectionConfirm}
+        onCancel={() => setPendingRejection(null)}
+      />
+
+      <ApplicationForm
+        isOpen={editingId !== null}
+        onClose={() => setEditingId(null)}
+        editTarget={applications.find((a) => a.id === editingId)}
+      />
+
+      {deletingId !== null && (
+        <ConfirmDeleteDialog
+          onConfirm={async () => {
+            try {
+              await deleteApplication(deletingId);
+              setDeletingId(null);
+            } catch {
+              toast.error("삭제에 실패했습니다");
+              setDeletingId(null);
+            }
+          }}
+          onCancel={() => setDeletingId(null)}
+        />
+      )}
+    </>
+  );
+}
+
+// Local helper — no new file needed
+function ConfirmDeleteDialog({
+  onConfirm,
+  onCancel,
+}: {
+  onConfirm: () => Promise<void>;
+  onCancel: () => void;
+}) {
+  const [isDeleting, setIsDeleting] = useState(false);
+  // Component is unmounted by onConfirm (sets deletingId=null on both success/error)
+  // so setIsDeleting(false) is intentionally absent
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
+      <div className="bg-white rounded-xl shadow-lg p-6 w-72">
+        <p className="text-sm text-gray-800 mb-4">정말 삭제하시겠습니까?</p>
+        <div className="flex justify-end gap-2">
+          <button
+            onClick={onCancel}
+            className="text-sm text-gray-500 hover:text-gray-700"
+          >
+            취소
+          </button>
+          <button
+            disabled={isDeleting}
+            onClick={async () => { setIsDeleting(true); await onConfirm(); }}
+            className="text-sm bg-red-500 text-white px-3 py-1.5 rounded-lg hover:bg-red-600 disabled:opacity-50"
+          >
+            {isDeleting ? "삭제 중..." : "삭제"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 ```
 
-Key changes:
-- `over.id` resolution: check if it's a column ID first, fall back to finding the card's column
-- Removed the `if (targetStatus === "진행중") { toast.error(...); return; }` block
-- The 합격/진행중 path is now unified: `{ status: targetStatus }`
+- [ ] **Step 2: Verify TypeScript compiles with no errors**
 
-- [ ] **Step 2: Build check**
+Run: `cd frontend && npx tsc --noEmit`
+Expected: No errors
 
-```bash
-cd frontend && npm run build 2>&1 | grep -E "error|Error" | head -20
-```
-Expected: no TypeScript errors
+- [ ] **Step 3: Verify deleteApplication exists in the store**
 
-- [ ] **Step 3: Commit**
+Run: `grep -n "deleteApplication" frontend/src/store/applicationStore.ts`
+Expected: At least one line with the function definition
+
+- [ ] **Step 4: Start dev server and manually verify**
+
+Run: `cd frontend && npm run dev` (or confirm already running at http://localhost:5173)
+
+Manual checks (all must pass):
+1. Hover over a kanban card — ⋮ button visible at top-right
+2. Click ⋮ → dropdown shows 수정 / 삭제
+3. Click outside dropdown → dropdown closes
+4. Click card body (not ⋮) → navigates to detail page (existing behavior intact)
+5. Drag a card → drag works normally; clicking ⋮ does NOT start a drag
+6. Click ⋮ → 수정 → ApplicationForm modal opens with existing data pre-filled
+7. Edit a field and save → card updates on board, modal closes
+8. Click ⋮ → 삭제 → confirmation dialog: "정말 삭제하시겠습니까?"
+9. Click 취소 → dialog closes, card still there
+10. Click ⋮ → 삭제 → 삭제 (confirm) → card removed from board
+
+- [ ] **Step 5: Commit**
 
 ```bash
 git add frontend/src/components/kanban/KanbanBoard.tsx
-git commit -m "fix: allow drag-to-진행중 in kanban; fix drop detection over cards in full columns"
+git commit -m "feat: add edit modal and delete confirmation to KanbanBoard"
 ```
-
----
-
-## Task 6: StageTimeline — 탈락 rejection panel
-
-**Files:**
-- Modify: `frontend/src/components/applications/StageTimeline.tsx`
-
-- [ ] **Step 1: Add `rejectionPending` and `rejectionReason` state**
-
-After `const [isSubmitting, setIsSubmitting] = useState(false);` (line 26), add:
-```typescript
-const [rejectionPending, setRejectionPending] = useState(false);
-const [rejectionReason, setRejectionReason] = useState("");
-```
-
-- [ ] **Step 2: Update `handleTransition`**
-
-Replace the entire `handleTransition` function (lines 28–45):
-```typescript
-const handleTransition = async () => {
-  if (!transitionTargetId || transitionTargetId === application.current_stage_id) {
-    toast.error("현재 단계와 동일합니다");
-    return;
-  }
-  const targetStage = stages.find((s) => s.id === transitionTargetId);
-  // Intercept 탈락: show rejection panel first
-  if (targetStage?.name === "탈락" && !rejectionPending) {
-    setRejectionPending(true);
-    return;
-  }
-  setIsSubmitting(true);
-  try {
-    await api.transition(application.id, {
-      stage_id: transitionTargetId,
-      entered_at: enteredAt,
-      memo: memo || undefined,
-      rejection_reason: targetStage?.name === "탈락" ? rejectionReason || undefined : undefined,
-    });
-    const stageName = targetStage?.name ?? "";
-    toast.success(`${stageName} 단계로 이동했습니다`);
-    setMemo("");
-    setRejectionPending(false);
-    setRejectionReason("");
-    onTransition();
-  } catch {
-    toast.error("단계 전환에 실패했습니다");
-  } finally {
-    setIsSubmitting(false);
-  }
-};
-```
-
-- [ ] **Step 3: Add rejection panel JSX**
-
-Inside the "단계 전환 폼" card, after the `<textarea>` for memo and before the `<button onClick={handleTransition}>`, add:
-
-```tsx
-{rejectionPending && (
-  <div className="p-3 bg-red-50 rounded-lg border border-red-200">
-    <p className="text-xs text-red-700 font-medium mb-2">탈락 사유 (선택)</p>
-    <textarea
-      value={rejectionReason}
-      onChange={(e) => setRejectionReason(e.target.value)}
-      rows={2}
-      placeholder="탈락 사유를 입력하세요..."
-      className="w-full text-sm border border-red-200 rounded-lg px-3 py-2 resize-none focus:outline-none focus:ring-2 focus:ring-red-400"
-    />
-    <div className="flex justify-end gap-2 mt-2">
-      <button
-        onClick={() => { setRejectionPending(false); setRejectionReason(""); }}
-        className="text-xs text-gray-500 hover:text-gray-700"
-      >
-        취소
-      </button>
-      <button
-        onClick={handleTransition}
-        disabled={isSubmitting}
-        className="text-xs bg-red-500 text-white px-3 py-1.5 rounded-lg hover:bg-red-600 disabled:opacity-50"
-      >
-        {isSubmitting ? "저장 중..." : "탈락 확인"}
-      </button>
-    </div>
-  </div>
-)}
-```
-
-The existing "단계 변경" button should remain — it handles 합격 and normal stages. Only 탈락 intercepts to show the panel.
-
-- [ ] **Step 4: Build check — zero errors**
-
-```bash
-cd frontend && npm run build 2>&1 | grep -E "error|Error" | head -20
-```
-Expected: no errors
-
-- [ ] **Step 5: Run all backend tests**
-
-```bash
-cd backend && python3 -m pytest tests/ -v 2>&1 | tail -10
-```
-Expected: all pass
-
-- [ ] **Step 6: Commit**
-
-```bash
-git add frontend/src/components/applications/StageTimeline.tsx
-git commit -m "feat: add 탈락 rejection panel in StageTimeline; auto-status update on transition"
-```
-
----
-
-## Manual Test Checklist
-
-After all tasks complete, verify in the browser (`npm run dev` + backend running):
-
-- [ ] New application → detail page → 6 stage pills visible (서류 · 1차 면접 · 2차 면접 · 입사 준비 · 합격 · 탈락)
-- [ ] Click 합격 → 단계 변경 → status badge changes to 합격, kanban card moves to 합격 column
-- [ ] Click 탈락 → 단계 변경 → rejection panel appears → enter reason → 탈락 확인 → status changes
-- [ ] Click 탈락 → rejection panel → 취소 → panel disappears, no change
-- [ ] Kanban: drag 합격 card to 진행중 → card moves, status resets
-- [ ] Kanban: drag card to column with 3+ cards → drop succeeds (not silently ignored)
-- [ ] Detail page: when status is 합격, click 서류 → 단계 변경 → status resets to 진행중
