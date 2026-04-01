@@ -6,6 +6,7 @@ import type { Application, ApplicationStatus } from "../../types";
 import { APPLICATION_STATUSES } from "../../types";
 import KanbanColumn from "./KanbanColumn";
 import RejectionModal from "./RejectionModal";
+import ApplicationForm from "../applications/ApplicationForm";
 import { useApplicationStore } from "../../store/applicationStore";
 import toast from "react-hot-toast";
 
@@ -14,8 +15,10 @@ interface Props {
 }
 
 export default function KanbanBoard({ applications }: Props) {
-  const { updateStatus } = useApplicationStore();
+  const { updateStatus, deleteApplication } = useApplicationStore();
   const [pendingRejection, setPendingRejection] = useState<Application | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
@@ -26,7 +29,6 @@ export default function KanbanBoard({ applications }: Props) {
     const { active, over } = event;
     if (!over) return;
 
-    // over.id can be a column status string OR a card id (number)
     const overIdStr = String(over.id);
     const targetStatus: ApplicationStatus | undefined =
       APPLICATION_STATUSES.includes(overIdStr as ApplicationStatus)
@@ -43,7 +45,6 @@ export default function KanbanBoard({ applications }: Props) {
       return;
     }
 
-    // 합격 or 진행중
     try {
       await updateStatus(app.id, { status: targetStatus });
       toast.success(`${app.company_name} → ${targetStatus}`);
@@ -77,16 +78,79 @@ export default function KanbanBoard({ applications }: Props) {
       <DndContext sensors={sensors} collisionDetection={closestCorners} onDragEnd={handleDragEnd}>
         <div className="flex gap-3 overflow-x-auto pb-4">
           {APPLICATION_STATUSES.map((status) => (
-            <KanbanColumn key={status} status={status} applications={byStatus[status]} />
+            <KanbanColumn
+              key={status}
+              status={status}
+              applications={byStatus[status]}
+              onEdit={(id) => setEditingId(id)}
+              onDelete={(id) => setDeletingId(id)}
+            />
           ))}
         </div>
       </DndContext>
+
       <RejectionModal
         isOpen={!!pendingRejection}
         companyName={pendingRejection?.company_name ?? ""}
         onConfirm={handleRejectionConfirm}
         onCancel={() => setPendingRejection(null)}
       />
+
+      <ApplicationForm
+        isOpen={editingId !== null}
+        onClose={() => setEditingId(null)}
+        editTarget={applications.find((a) => a.id === editingId)}
+      />
+
+      {deletingId !== null && (
+        <ConfirmDeleteDialog
+          onConfirm={async () => {
+            try {
+              await deleteApplication(deletingId);
+              setDeletingId(null);
+            } catch {
+              toast.error("삭제에 실패했습니다");
+              setDeletingId(null);
+            }
+          }}
+          onCancel={() => setDeletingId(null)}
+        />
+      )}
     </>
+  );
+}
+
+// Local helper — no new file needed
+function ConfirmDeleteDialog({
+  onConfirm,
+  onCancel,
+}: {
+  onConfirm: () => Promise<void>;
+  onCancel: () => void;
+}) {
+  const [isDeleting, setIsDeleting] = useState(false);
+  // Component is unmounted by onConfirm (sets deletingId=null on both success/error)
+  // so setIsDeleting(false) is intentionally absent
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
+      <div className="bg-white rounded-xl shadow-lg p-6 w-72">
+        <p className="text-sm text-gray-800 mb-4">정말 삭제하시겠습니까?</p>
+        <div className="flex justify-end gap-2">
+          <button
+            onClick={onCancel}
+            className="text-sm text-gray-500 hover:text-gray-700"
+          >
+            취소
+          </button>
+          <button
+            disabled={isDeleting}
+            onClick={async () => { setIsDeleting(true); await onConfirm(); }}
+            className="text-sm bg-red-500 text-white px-3 py-1.5 rounded-lg hover:bg-red-600 disabled:opacity-50"
+          >
+            {isDeleting ? "삭제 중..." : "삭제"}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
