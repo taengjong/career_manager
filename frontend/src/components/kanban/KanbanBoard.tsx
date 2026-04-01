@@ -106,6 +106,7 @@ export default function KanbanBoard({ applications }: Props) {
 
       {deletingId !== null && (
         <ConfirmDeleteDialog
+          companyName={applications.find((a) => a.id === deletingId)?.company_name ?? ""}
           onConfirm={async () => {
             try {
               await deleteApplication(deletingId);
@@ -124,9 +125,11 @@ export default function KanbanBoard({ applications }: Props) {
 
 // Local helper — no new file needed
 function ConfirmDeleteDialog({
+  companyName,
   onConfirm,
   onCancel,
 }: {
+  companyName: string;
   onConfirm: () => Promise<void>;
   onCancel: () => void;
 }) {
@@ -136,7 +139,7 @@ function ConfirmDeleteDialog({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
       <div className="bg-white rounded-xl shadow-lg p-6 w-72">
-        <p className="text-sm text-gray-800 mb-4">정말 삭제하시겠습니까?</p>
+        <p className="text-sm text-gray-800 mb-4">{companyName}을(를) 삭제하시겠습니까?</p>
         <div className="flex justify-end gap-2">
           <button
             onClick={onCancel}
