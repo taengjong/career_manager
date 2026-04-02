@@ -20,7 +20,7 @@ export default function WysiwygEditor({ value, onBlur, placeholder }: Props) {
   if (!editor) return null;
 
   return (
-    <div className="border border-[#33334a] rounded-lg overflow-hidden">
+    <div className="border border-[#1e1e2e] rounded-lg overflow-hidden">
       <div className="flex items-center gap-1 px-2 py-1.5 border-b border-[#1e1e2e] bg-[#0f0f17] flex-wrap">
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBold().run()}
