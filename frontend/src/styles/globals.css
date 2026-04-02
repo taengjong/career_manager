@@ -2,15 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --primary: #4F46E5;
+  --accent: #7C3AED;
+}
+
 body {
   background: #0d0d14;
   color: #f0f0fa;
 }
 #root {
   background: #0d0d14;
-}
-
-:root {
-  --primary: #4F46E5;
-  --accent: #7C3AED;
 }
