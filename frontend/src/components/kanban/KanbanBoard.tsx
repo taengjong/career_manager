@@ -137,14 +137,14 @@ function ConfirmDeleteDialog({
   // Component is unmounted by onConfirm (sets deletingId=null on both success/error)
   // so setIsDeleting(false) is intentionally absent
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
-      <div className="bg-white rounded-xl shadow-lg p-6 w-72">
-        <p className="text-sm text-gray-800 mb-4">{companyName}을(를) 삭제하시겠습니까?</p>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+      <div className="bg-[#16161f] border border-[#25253a] rounded-xl shadow-lg p-6 w-72">
+        <p className="text-sm text-[#f0f0fa] mb-4">{companyName}을(를) 삭제하시겠습니까?</p>
         <div className="flex justify-end gap-2">
           <button
             onClick={onCancel}
             disabled={isDeleting}
-            className="text-sm text-gray-500 hover:text-gray-700 disabled:opacity-50"
+            className="text-sm text-[#7070a0] hover:bg-[#1e1e2e] rounded-lg px-3 py-1.5 disabled:opacity-50"
           >
             취소
           </button>

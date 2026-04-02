@@ -41,14 +41,14 @@ export default function KanbanCard({ application, onEdit, onDelete }: Props) {
       style={style}
       {...attributes}
       {...listeners}
-      className="relative bg-white rounded-lg p-3 shadow-sm border border-gray-100 cursor-grab hover:shadow-md transition-shadow"
+      className="relative bg-[#16161f] rounded-lg p-3 shadow-sm border border-[#25253a] cursor-grab hover:shadow-md hover:border-[#404060] transition-shadow"
       onClick={() => navigate(`/applications/${application.id}`)}
     >
       {/* ⋮ menu button */}
       <button
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => { e.stopPropagation(); setMenuOpen((v) => !v); }}
-        className="absolute top-2 right-2 p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-600 leading-none"
+        className="absolute top-2 right-2 p-1 rounded hover:bg-[#1e1e2e] text-[#5a5a80] hover:text-[#9090b8] leading-none"
         aria-label="메뉴"
       >
         ⋮
@@ -58,30 +58,30 @@ export default function KanbanCard({ application, onEdit, onDelete }: Props) {
       {menuOpen && (
         <div
           ref={menuRef}
-          className="absolute top-6 right-2 z-20 bg-white border border-gray-200 rounded-lg shadow-lg py-1 min-w-[80px]"
+          className="absolute top-6 right-2 z-20 bg-[#1e1e2e] border border-[#33334a] rounded-lg shadow-lg py-1 min-w-[80px]"
         >
           <button
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => { e.stopPropagation(); setMenuOpen(false); onEdit(); }}
-            className="w-full text-left px-3 py-1.5 text-sm hover:bg-gray-50"
+            className="w-full text-left px-3 py-1.5 text-sm text-[#9090b8] hover:bg-[#25253a]"
           >
             수정
           </button>
           <button
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => { e.stopPropagation(); setMenuOpen(false); onDelete(); }}
-            className="w-full text-left px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
+            className="w-full text-left px-3 py-1.5 text-sm text-[#ff5c5c] hover:bg-[rgba(255,92,92,0.1)]"
           >
             삭제
           </button>
         </div>
       )}
 
-      <p className="font-semibold text-gray-900 text-sm pr-6">{application.company_name}</p>
-      <p className="text-xs text-gray-500 mt-0.5">{application.position}</p>
+      <p className="font-semibold text-[#f0f0fa] text-sm pr-6">{application.company_name}</p>
+      <p className="text-xs text-[#9090b8] mt-0.5">{application.position}</p>
       <div className="flex items-center justify-between mt-2">
         <StageBadge label={stageLabel} status={application.status} />
-        <p className="text-xs text-gray-400">{format(new Date(application.apply_date), "M/d", { locale: ko })}</p>
+        <p className="text-xs text-[#5a5a80]">{format(new Date(application.apply_date), "M/d", { locale: ko })}</p>
       </div>
     </div>
   );
