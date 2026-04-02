@@ -8,7 +8,7 @@ const navItems = [
 export default function Sidebar() {
   return (
     <aside className="w-56 bg-[#0f0f17] text-white flex flex-col py-6 px-4 shrink-0">
-      <div className="text-lg font-bold text-[#818cf8] mb-8 px-2">Career Manager</div>
+      <div className="text-lg font-bold text-[#818cf8] pb-4 mb-4 px-2 border-b border-[#1e1e2e]">Career Manager</div>
       <nav aria-label="Main navigation" className="flex flex-col gap-1">
         {navItems.map((item) => (
           <NavLink
