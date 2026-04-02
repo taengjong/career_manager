@@ -23,7 +23,7 @@ export default function KanbanColumn({ status, applications, onEdit, onDelete }:
 
   return (
     <div className={`flex flex-col gap-2 min-w-[200px] w-64 rounded-xl p-3 border border-[#1e1e2e] ${bg}`}>
-      <div className="flex items-center justify-between mb-1 border-b border-[#1a1a28] pb-2">
+      <div className="flex items-center justify-between mb-1 border-b border-[#1e1e2e] pb-2">
         <span className={`text-sm font-semibold ${header}`}>{status}</span>
         <span className={badge}>{applications.length}</span>
       </div>

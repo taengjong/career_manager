@@ -139,7 +139,7 @@ function ConfirmDeleteDialog({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
       <div className="bg-[#16161f] border border-[#25253a] rounded-xl shadow-lg p-6 w-72">
-        <p className="text-sm text-[#f0f0fa] mb-4">{companyName}을(를) 삭제하시겠습니까?</p>
+        <p className="text-sm text-[#e2e2ef] mb-4">{companyName}을(를) 삭제하시겠습니까?</p>
         <div className="flex justify-end gap-2">
           <button
             onClick={onCancel}
