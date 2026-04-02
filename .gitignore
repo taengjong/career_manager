@@ -43,3 +43,6 @@ npm-debug.log*
 
 # Superpowers (local tooling)
 .superpowers/
+
+# Git worktrees
+.worktrees/

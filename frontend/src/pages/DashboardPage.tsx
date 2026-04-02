@@ -18,16 +18,16 @@ export default function DashboardPage() {
   }, []);
 
   if (isLoading) {
-    return <div className="p-6 text-center text-gray-400">불러오는 중...</div>;
+    return <div className="p-6 text-center text-[#7070a0]">불러오는 중...</div>;
   }
 
   if (!stats) {
-    return <div className="p-6 text-center text-gray-400">데이터를 불러오지 못했습니다</div>;
+    return <div className="p-6 text-center text-[#7070a0]">데이터를 불러오지 못했습니다</div>;
   }
 
   return (
     <div className="p-6 max-w-5xl mx-auto">
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">대시보드</h1>
+      <h1 className="text-2xl font-bold text-[#f0f0fa] mb-6">대시보드</h1>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-1">
           <StatsCards stats={stats} />
