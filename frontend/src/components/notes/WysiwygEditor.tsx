@@ -50,7 +50,7 @@ export default function WysiwygEditor({ value, onBlur, placeholder }: Props) {
         >
           H3
         </ToolbarButton>
-        <div className="w-px h-4 bg-[#1e1e2e] mx-1" />
+        <div className="w-px h-4 bg-[#33334a] mx-1" />
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBulletList().run()}
           active={editor.isActive("bulletList")}
@@ -74,7 +74,7 @@ export default function WysiwygEditor({ value, onBlur, placeholder }: Props) {
         )}
         <EditorContent
           editor={editor}
-          className="prose prose-sm max-w-none px-3 py-3 min-h-[120px] focus-within:outline-none text-sm text-[#e2e2ef] [&_.ProseMirror]:outline-none [&_.ProseMirror]:bg-[#11111c]"
+          className="prose prose-sm prose-invert max-w-none px-3 py-3 min-h-[120px] focus-within:outline-none text-sm text-[#e2e2ef] [&_.ProseMirror]:outline-none [&_.ProseMirror]:bg-[#11111c]"
         />
       </div>
     </div>

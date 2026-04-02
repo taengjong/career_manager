@@ -210,7 +210,7 @@ export default function StageEditModal({
               </DndContext>
               <div className="flex gap-2 mb-4">
                 <input
-                  className="flex-1 border border-[#33334a] bg-[#0d0d14] text-[#f0f0fa] rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#818cf8]"
+                  className="flex-1 border border-[#33334a] bg-[#11111c] text-[#f0f0fa] rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#818cf8]"
                   placeholder="새 단계 이름"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
@@ -233,7 +233,7 @@ export default function StageEditModal({
                 </button>
               </div>
               {deleteConfirm && (
-                <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
+                <div className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-black/60">
                   <div className="bg-[#16161f] rounded-xl shadow-2xl border border-[#25253a] p-6 max-w-xs w-full mx-auto mt-32">
                     <p className="text-sm font-semibold text-[#f0f0fa] mb-2">단계 삭제</p>
                     <p className="text-sm text-[#9090b8] mb-4">

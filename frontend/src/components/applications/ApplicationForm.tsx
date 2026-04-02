@@ -125,7 +125,7 @@ export default function ApplicationForm({ isOpen, onClose, editTarget }: Props) 
                   </div>
                 )}
                 <div className="flex justify-end gap-3 pt-2">
-                  <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-[#7070a0] hover:bg-[#1e1e2e] rounded-lg">
+                  <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-[#9090b8] hover:bg-[#1e1e2e] rounded-lg">
                     취소
                   </button>
                   <button type="submit" className="px-4 py-2 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
