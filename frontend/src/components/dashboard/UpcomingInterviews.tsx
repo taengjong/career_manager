@@ -25,7 +25,7 @@ export default function UpcomingInterviews({ interviews }: Props) {
             >
               <div>
                 <p className="text-sm font-medium text-[#f0f0fa]">{item.company_name}</p>
-                <p className="text-xs text-[#7070a0]">{item.position}</p>
+                <p className="text-xs text-[#9090b8]">{item.position}</p>
               </div>
               <span className="text-xs text-[#3b9eff] font-medium">
                 {format(new Date(item.interview_date), "M/d (EEE)", { locale: ko })}

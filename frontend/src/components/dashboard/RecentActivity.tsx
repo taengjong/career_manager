@@ -26,7 +26,8 @@ export default function RecentActivity({ activity }: Props) {
               <div className="w-1.5 h-1.5 rounded-full bg-[#818cf8] mt-1.5 shrink-0" />
               <div className="min-w-0">
                 <p className="text-sm text-[#f0f0fa]">
-                  <span className="font-medium">{item.company_name}</span> — {item.action}
+                  <span className="font-medium">{item.company_name}</span>
+                  <span className="text-[#9090b8]"> — {item.action}</span>
                 </p>
                 <p className="text-xs text-[#5a5a80] mt-0.5">
                   {format(new Date(item.timestamp), "M/d HH:mm", { locale: ko })}
