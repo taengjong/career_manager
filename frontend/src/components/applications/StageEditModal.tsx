@@ -227,7 +227,7 @@ export default function StageEditModal({
                 <button
                   onClick={handleSave}
                   disabled={isSaving}
-                  className="px-4 py-2 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+                  className="px-4 py-2 text-sm bg-[#4f46e5] text-white rounded-lg hover:bg-[#4338ca] disabled:opacity-50"
                 >
                   {isSaving ? "저장 중..." : "저장"}
                 </button>
@@ -251,7 +251,7 @@ export default function StageEditModal({
                           setStages((prev) => prev.filter((s) => s.id !== deleteConfirm.id));
                           setDeleteConfirm(null);
                         }}
-                        className="px-3 py-1.5 text-sm bg-red-500 text-white rounded-lg hover:bg-red-600"
+                        className="px-3 py-1.5 text-sm bg-[#ff5c5c] text-white rounded-lg hover:bg-[rgba(255,92,92,0.85)]"
                       >
                         삭제
                       </button>

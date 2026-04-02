@@ -80,7 +80,7 @@ export default function StageTimeline({ application, onTransition, selectedStage
                     ? "border-[#4f46e5] bg-[rgba(79,70,229,0.15)] text-[#818cf8] font-medium"
                     : selectedStageId === s.id
                     ? "border-[#4f46e5] bg-[rgba(79,70,229,0.08)] text-[#818cf8]"
-                    : "border-[#33334a] text-[#7070a0] hover:border-[#5a5a80]"
+                    : "border-[#33334a] text-[#7070a0] hover:bg-[#1a1a28]"
                 }`}
               >
                 {s.name}
@@ -120,7 +120,7 @@ export default function StageTimeline({ application, onTransition, selectedStage
                 <button
                   onClick={handleTransition}
                   disabled={isSubmitting}
-                  className="text-xs bg-red-500 text-white px-3 py-1.5 rounded-lg hover:bg-red-600 disabled:opacity-50"
+                  className="text-xs bg-[#ff5c5c] text-white px-3 py-1.5 rounded-lg hover:bg-[rgba(255,92,92,0.85)] disabled:opacity-50"
                 >
                   {isSubmitting ? "저장 중..." : "탈락 확인"}
                 </button>
@@ -130,7 +130,7 @@ export default function StageTimeline({ application, onTransition, selectedStage
           <button
             onClick={handleTransition}
             disabled={isSubmitting}
-            className="self-start px-4 py-2 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+            className="self-start px-4 py-2 bg-[#4f46e5] text-white text-sm rounded-lg hover:bg-[#4338ca] disabled:opacity-50 transition-colors"
           >
             {isSubmitting ? "저장 중..." : "단계 변경"}
           </button>
