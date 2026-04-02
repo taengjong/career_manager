@@ -20,8 +20,8 @@ export default function WysiwygEditor({ value, onBlur, placeholder }: Props) {
   if (!editor) return null;
 
   return (
-    <div className="border border-gray-200 rounded-lg overflow-hidden">
-      <div className="flex items-center gap-1 px-2 py-1.5 border-b border-gray-100 bg-gray-50 flex-wrap">
+    <div className="border border-[#33334a] rounded-lg overflow-hidden">
+      <div className="flex items-center gap-1 px-2 py-1.5 border-b border-[#1e1e2e] bg-[#0f0f17] flex-wrap">
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBold().run()}
           active={editor.isActive("bold")}
@@ -50,7 +50,7 @@ export default function WysiwygEditor({ value, onBlur, placeholder }: Props) {
         >
           H3
         </ToolbarButton>
-        <div className="w-px h-4 bg-gray-200 mx-1" />
+        <div className="w-px h-4 bg-[#1e1e2e] mx-1" />
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBulletList().run()}
           active={editor.isActive("bulletList")}
@@ -68,13 +68,13 @@ export default function WysiwygEditor({ value, onBlur, placeholder }: Props) {
       </div>
       <div className="relative">
         {editor.isEmpty && placeholder && (
-          <p className="absolute top-3 left-3 text-sm text-gray-400 pointer-events-none select-none">
+          <p className="absolute top-3 left-3 text-sm text-[#5a5a80] pointer-events-none select-none">
             {placeholder}
           </p>
         )}
         <EditorContent
           editor={editor}
-          className="prose prose-sm max-w-none px-3 py-3 min-h-[120px] focus-within:outline-none text-sm text-gray-700 [&_.ProseMirror]:outline-none"
+          className="prose prose-sm max-w-none px-3 py-3 min-h-[120px] focus-within:outline-none text-sm text-[#e2e2ef] [&_.ProseMirror]:outline-none [&_.ProseMirror]:bg-[#11111c]"
         />
       </div>
     </div>
@@ -99,8 +99,8 @@ function ToolbarButton({ onClick, active, title, children }: ToolbarButtonProps)
       title={title}
       className={`px-1.5 py-0.5 text-xs rounded transition-colors font-mono ${
         active
-          ? "bg-indigo-100 text-indigo-700"
-          : "text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+          ? "bg-[rgba(79,70,229,0.2)] text-[#818cf8]"
+          : "text-[#7070a0] hover:bg-[#1e1e2e] hover:text-[#9090b8]"
       }`}
     >
       {children}
