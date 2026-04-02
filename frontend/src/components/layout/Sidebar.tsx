@@ -19,7 +19,7 @@ export default function Sidebar() {
               `flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${
                 isActive
                   ? "bg-[rgba(129,140,248,0.1)] text-[#e8e8f8] border-r-2 border-[#818cf8]"
-                  : "text-[#888899] hover:bg-[#1a1a28] hover:text-white"
+                  : "text-[#888899] hover:bg-[#1a1a28] hover:text-[#f0f0fa]"
               }`
             }
           >
