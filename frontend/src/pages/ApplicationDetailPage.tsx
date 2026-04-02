@@ -34,7 +34,7 @@ export default function ApplicationDetailPage() {
 
   useEffect(() => { fetchApplication(); }, [fetchApplication]);
 
-  if (isLoading) return <div className="p-6 text-center text-gray-400">불러오는 중...</div>;
+  if (isLoading) return <div className="p-6 text-center text-[#7070a0]">불러오는 중...</div>;
   if (!application) return null;
 
   const stages = application.stages ?? [];
@@ -62,12 +62,12 @@ export default function ApplicationDetailPage() {
         <div>
           <button
             onClick={() => navigate(-1)}
-            className="text-sm text-gray-400 hover:text-gray-600 mb-2 flex items-center gap-1"
+            className="text-sm text-[#5a5a80] hover:text-[#9090b8] mb-2 flex items-center gap-1"
           >
             ← 목록으로
           </button>
-          <h1 className="text-2xl font-bold text-gray-900">{application.company_name}</h1>
-          <p className="text-gray-500 mt-0.5">{application.position}</p>
+          <h1 className="text-2xl font-bold text-[#f0f0fa]">{application.company_name}</h1>
+          <p className="text-[#9090b8] mt-0.5">{application.position}</p>
         </div>
         <div className="flex items-center gap-3">
           <StageBadge
@@ -77,7 +77,7 @@ export default function ApplicationDetailPage() {
           />
           <button
             onClick={() => setStageEditOpen(true)}
-            className="text-sm text-gray-400 hover:text-indigo-600 border border-gray-200 hover:border-indigo-300 px-3 py-1 rounded-lg transition-colors"
+            className="text-sm text-[#5a5a80] hover:text-[#818cf8] border border-[#33334a] hover:border-[#4f46e5] px-3 py-1 rounded-lg transition-colors"
           >
             단계 편집
           </button>
@@ -110,7 +110,7 @@ export default function ApplicationDetailPage() {
               onSaved={handleStageNoteSaved}
             />
           ) : (
-            <div className="bg-white rounded-xl border border-gray-200 p-8 text-center text-gray-400 text-sm">
+            <div className="bg-[#13131f] rounded-xl border border-[#1e1e2e] p-8 text-center text-[#5a5a80] text-sm">
               단계를 선택하면 노트를 작성할 수 있어요
             </div>
           )}
