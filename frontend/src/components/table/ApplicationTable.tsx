@@ -40,7 +40,7 @@ export default function ApplicationTable({ applications, onEdit, statusFilter, o
             className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${
               statusFilter === s
                 ? "border-[#4f46e5] bg-[rgba(79,70,229,0.15)] text-[#818cf8] font-medium"
-                : "border-[#33334a] text-[#7070a0] hover:border-gray-400"
+                : "border-[#33334a] text-[#7070a0] hover:border-[#5a5a80]"
             }`}
           >
             {s}
@@ -49,7 +49,7 @@ export default function ApplicationTable({ applications, onEdit, statusFilter, o
       </div>
 
       {applications.length === 0 ? (
-        <div className="text-center py-16 text-gray-400">
+        <div className="text-center py-16 text-[#7070a0]">
           <p className="text-lg">지원 내역이 없습니다</p>
         </div>
       ) : (

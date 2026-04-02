@@ -52,7 +52,7 @@ export default function ApplicationsPage() {
                 `px-4 py-1.5 text-sm rounded-md transition-colors ${
                   selected
                     ? "bg-[#25253a] text-[#f0f0fa] shadow-sm font-medium"
-                    : "text-[#7070a0] hover:text-gray-700"
+                    : "text-[#7070a0] hover:text-[#f0f0fa]"
                 }`
               }
             >
@@ -64,14 +64,14 @@ export default function ApplicationsPage() {
         <TabPanels>
           <TabPanel>
             {isLoading ? (
-              <div className="text-center py-16 text-gray-400">불러오는 중...</div>
+              <div className="text-center py-16 text-[#7070a0]">불러오는 중...</div>
             ) : (
               <KanbanBoard applications={applications} />
             )}
           </TabPanel>
           <TabPanel>
             {isLoading ? (
-              <div className="text-center py-16 text-gray-400">불러오는 중...</div>
+              <div className="text-center py-16 text-[#7070a0]">불러오는 중...</div>
             ) : (
               <ApplicationTable
                 applications={filteredApplications}
