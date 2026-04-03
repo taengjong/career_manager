@@ -1,14 +1,16 @@
 import { NavLink } from "react-router-dom";
 
 const navItems = [
-  { to: "/", label: "대시보드", icon: "📊" },
-  { to: "/applications", label: "지원 현황", icon: "📋" },
+  { to: "/", label: "Dashboard" },
+  { to: "/applications", label: "Applications" },
 ];
 
 export default function Sidebar() {
   return (
-    <aside className="w-56 bg-[#0f0f17] text-white flex flex-col py-6 px-4 shrink-0">
-      <div className="text-lg font-bold text-[#818cf8] pb-4 mb-4 px-2 border-b border-[#1e1e2e]">Career Manager</div>
+    <aside className="w-[200px] bg-[rgba(255,255,255,0.02)] border-r border-[rgba(255,255,255,0.06)] flex flex-col py-6 px-4 shrink-0">
+      <div className="text-xs font-black text-[#f4f4f5] leading-tight pb-4 mb-4 px-2 border-b border-[rgba(255,255,255,0.06)]">
+        Career<br />Manager
+      </div>
       <nav aria-label="Main navigation" className="flex flex-col gap-1">
         {navItems.map((item) => (
           <NavLink
@@ -16,14 +18,13 @@ export default function Sidebar() {
             to={item.to}
             end={item.to === "/"}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${
+              `px-3 py-2 rounded-lg text-sm transition-colors ${
                 isActive
-                  ? "bg-[rgba(129,140,248,0.1)] text-[#e8e8f8] border-r-2 border-[#818cf8]"
-                  : "text-[#888899] hover:bg-[#1a1a28] hover:text-[#f0f0fa]"
+                  ? "bg-[rgba(96,165,250,0.10)] text-[#60a5fa] border-l-2 border-[#3b82f6]"
+                  : "text-[#3f3f46] hover:text-[#a1a1aa] hover:bg-[rgba(255,255,255,0.03)]"
               }`
             }
           >
-            <span aria-hidden="true">{item.icon}</span>
             {item.label}
           </NavLink>
         ))}

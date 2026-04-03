@@ -4,7 +4,7 @@ import { Toaster } from "react-hot-toast";
 
 export default function AppShell() {
   return (
-    <div className="flex h-screen bg-[#0d0d14]">
+    <div className="flex h-screen bg-transparent">
       <Sidebar />
       <main className="flex-1 overflow-y-auto">
         <Outlet />
