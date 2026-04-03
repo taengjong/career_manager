@@ -51,6 +51,8 @@ export default function ApplicationForm({ isOpen, onClose, editTarget }: Props) 
     }
   };
 
+  const inputClass = "w-full border border-[rgba(255,255,255,0.10)] bg-[rgba(255,255,255,0.04)] text-[#f4f4f5] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#60a5fa]";
+
   return (
     <Transition appear show={isOpen} as={Fragment}>
       <Dialog as="div" className="relative z-50" onClose={onClose}>
@@ -67,68 +69,40 @@ export default function ApplicationForm({ isOpen, onClose, editTarget }: Props) 
             enter="ease-out duration-200" enterFrom="opacity-0 scale-95" enterTo="opacity-100 scale-100"
             leave="ease-in duration-150" leaveFrom="opacity-100 scale-100" leaveTo="opacity-0 scale-95"
           >
-            <DialogPanel className="w-full max-w-md bg-[#16161f] rounded-xl shadow-xl p-6">
-              <DialogTitle className="text-lg font-semibold text-[#f0f0fa] mb-4">
+            <DialogPanel className="w-full max-w-md bg-[#0e0e14] rounded-xl shadow-xl border border-[rgba(255,255,255,0.08)] p-6">
+              <DialogTitle className="text-lg font-semibold text-[#f4f4f5] mb-4">
                 {editTarget ? "지원 내역 수정" : "새 지원 추가"}
               </DialogTitle>
               <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-[#c0c0d8] mb-1">회사명 *</label>
-                  <input
-                    required
-                    className="w-full border border-[#33334a] bg-[#11111c] text-[#f0f0fa] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#818cf8]"
-                    value={form.company_name}
-                    onChange={(e) => setForm({ ...form, company_name: e.target.value })}
-                  />
+                  <label className="block text-sm font-medium text-[#a1a1aa] mb-1">회사명 *</label>
+                  <input required className={inputClass} value={form.company_name} onChange={(e) => setForm({ ...form, company_name: e.target.value })} />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#c0c0d8] mb-1">포지션 *</label>
-                  <input
-                    required
-                    className="w-full border border-[#33334a] bg-[#11111c] text-[#f0f0fa] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#818cf8]"
-                    value={form.position}
-                    onChange={(e) => setForm({ ...form, position: e.target.value })}
-                  />
+                  <label className="block text-sm font-medium text-[#a1a1aa] mb-1">포지션 *</label>
+                  <input required className={inputClass} value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })} />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#c0c0d8] mb-1">지원일 *</label>
-                  <input
-                    required
-                    type="date"
-                    className="w-full border border-[#33334a] bg-[#11111c] text-[#f0f0fa] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#818cf8]"
-                    value={form.apply_date}
-                    onChange={(e) => setForm({ ...form, apply_date: e.target.value })}
-                  />
+                  <label className="block text-sm font-medium text-[#a1a1aa] mb-1">지원일 *</label>
+                  <input required type="date" className={inputClass} value={form.apply_date} onChange={(e) => setForm({ ...form, apply_date: e.target.value })} />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#c0c0d8] mb-1">공고 URL</label>
-                  <input
-                    type="url"
-                    className="w-full border border-[#33334a] bg-[#11111c] text-[#f0f0fa] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#818cf8]"
-                    value={form.job_url}
-                    onChange={(e) => setForm({ ...form, job_url: e.target.value })}
-                    placeholder="https://..."
-                  />
+                  <label className="block text-sm font-medium text-[#a1a1aa] mb-1">공고 URL</label>
+                  <input type="url" className={inputClass} value={form.job_url} onChange={(e) => setForm({ ...form, job_url: e.target.value })} placeholder="https://..." />
                 </div>
                 {editTarget && (
                   <div>
-                    <label className="block text-sm font-medium text-[#c0c0d8] mb-1">상태</label>
-                    <select
-                      className="w-full border border-[#33334a] bg-[#11111c] text-[#f0f0fa] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#818cf8]"
-                      value={editStatus}
-                      onChange={(e) => setEditStatus(e.target.value as ApplicationStatus)}
-                    >
-                      {APPLICATION_STATUSES.map((s) => (
-                        <option key={s} value={s}>{s}</option>
-                      ))}
+                    <label className="block text-sm font-medium text-[#a1a1aa] mb-1">상태</label>
+                    <select className={inputClass} value={editStatus} onChange={(e) => setEditStatus(e.target.value as ApplicationStatus)}>
+                      {APPLICATION_STATUSES.map((s) => (<option key={s} value={s}>{s}</option>))}
                     </select>
                   </div>
                 )}
                 <div className="flex justify-end gap-3 pt-2">
-                  <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-[#9090b8] hover:bg-[#1e1e2e] rounded-lg">
+                  <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-[#71717a] hover:bg-[rgba(255,255,255,0.04)] rounded-lg transition-colors">
                     취소
                   </button>
-                  <button type="submit" className="px-4 py-2 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
+                  <button type="submit" className="px-4 py-2 text-sm bg-[#3b82f6] text-white rounded-lg hover:bg-[#2563eb] transition-colors">
                     {editTarget ? "수정" : "추가"}
                   </button>
                 </div>

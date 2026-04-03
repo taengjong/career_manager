@@ -20,8 +20,8 @@ export default function WysiwygEditor({ value, onBlur, placeholder }: Props) {
   if (!editor) return null;
 
   return (
-    <div className="border border-[#1e1e2e] rounded-lg overflow-hidden">
-      <div className="flex items-center gap-1 px-2 py-1.5 border-b border-[#1e1e2e] bg-[#0f0f17] flex-wrap">
+    <div className="border border-[rgba(255,255,255,0.08)] rounded-lg overflow-hidden">
+      <div className="flex items-center gap-1 px-2 py-1.5 border-b border-[rgba(255,255,255,0.06)] bg-[rgba(255,255,255,0.02)] flex-wrap">
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBold().run()}
           active={editor.isActive("bold")}
@@ -50,7 +50,7 @@ export default function WysiwygEditor({ value, onBlur, placeholder }: Props) {
         >
           H3
         </ToolbarButton>
-        <div className="w-px h-4 bg-[#33334a] mx-1" />
+        <div className="w-px h-4 bg-[rgba(255,255,255,0.08)] mx-1" />
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBulletList().run()}
           active={editor.isActive("bulletList")}
@@ -68,13 +68,13 @@ export default function WysiwygEditor({ value, onBlur, placeholder }: Props) {
       </div>
       <div className="relative">
         {editor.isEmpty && placeholder && (
-          <p className="absolute top-3 left-3 text-sm text-[#5a5a80] pointer-events-none select-none">
+          <p className="absolute top-3 left-3 text-sm text-[#3f3f46] pointer-events-none select-none">
             {placeholder}
           </p>
         )}
         <EditorContent
           editor={editor}
-          className="prose prose-sm prose-invert max-w-none px-3 py-3 min-h-[120px] focus-within:outline-none text-sm text-[#e2e2ef] [&_.ProseMirror]:outline-none [&_.ProseMirror]:bg-[#11111c]"
+          className="prose prose-sm prose-invert max-w-none px-3 py-3 min-h-[120px] focus-within:outline-none text-sm text-[#f4f4f5] [&_.ProseMirror]:outline-none [&_.ProseMirror]:bg-[rgba(255,255,255,0.02)]"
         />
       </div>
     </div>
@@ -99,8 +99,8 @@ function ToolbarButton({ onClick, active, title, children }: ToolbarButtonProps)
       title={title}
       className={`px-1.5 py-0.5 text-xs rounded transition-colors font-mono ${
         active
-          ? "bg-[rgba(79,70,229,0.2)] text-[#818cf8]"
-          : "text-[#7070a0] hover:bg-[#1e1e2e] hover:text-[#9090b8]"
+          ? "bg-[rgba(96,165,250,0.15)] text-[#60a5fa]"
+          : "text-[#52525b] hover:bg-[rgba(255,255,255,0.04)] hover:text-[#a1a1aa]"
       }`}
     >
       {children}
