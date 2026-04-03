@@ -17,10 +17,10 @@ export default function CommonNotesPanel({ applicationId, initialValue }: Props)
   };
 
   return (
-    <div className="bg-[#13131f] rounded-xl border border-[#1e1e2e] p-5">
+    <div className="bg-[rgba(255,255,255,0.02)] rounded-xl border border-[rgba(255,255,255,0.06)] p-5">
       <div className="mb-4">
-        <h3 className="font-semibold text-[#f0f0fa]">공통 메모</h3>
-        <p className="text-xs text-[#9090b8] mt-0.5">기업 문화, 근무 방식 등</p>
+        <h3 className="font-semibold text-[#f4f4f5]">공통 메모</h3>
+        <p className="text-xs text-[#52525b] mt-0.5">기업 문화, 근무 방식 등</p>
       </div>
       <WysiwygEditor
         value={initialValue ?? ""}

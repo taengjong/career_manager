@@ -20,8 +20,8 @@ export default function StageNotesPanel({ stage, applicationId, onSaved }: Props
   };
 
   return (
-    <div className="bg-[#13131f] rounded-xl border border-[#1e1e2e] p-5">
-      <h3 className="font-semibold text-[#f0f0fa] mb-4">{stage.name} 노트</h3>
+    <div className="bg-[rgba(255,255,255,0.02)] rounded-xl border border-[rgba(255,255,255,0.06)] p-5">
+      <h3 className="font-semibold text-[#f4f4f5] mb-4">{stage.name} 노트</h3>
       <WysiwygEditor
         value={stage.notes ?? ""}
         onBlur={handleBlur}

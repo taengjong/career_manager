@@ -27,12 +27,12 @@ function SortableStageRow({ stage, isCurrentStage, hasHistory, onRename, onDelet
   const canDelete = !isCurrentStage && !hasHistory;
 
   return (
-    <div ref={setNodeRef} style={style} className="flex items-center gap-2 bg-[#11111c] border border-[#33334a] rounded-lg px-3 py-2">
-      <span {...attributes} {...listeners} className="text-[#5a5a80] cursor-grab text-lg select-none">⠿</span>
+    <div ref={setNodeRef} style={style} className="flex items-center gap-2 bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.08)] rounded-lg px-3 py-2">
+      <span {...attributes} {...listeners} className="text-[#52525b] cursor-grab text-lg select-none">⠿</span>
       {editing ? (
         <input
           autoFocus
-          className="flex-1 text-sm border-b border-[#818cf8] outline-none bg-transparent text-[#f0f0fa]"
+          className="flex-1 text-sm border-b border-[#60a5fa] outline-none bg-transparent text-[#f4f4f5]"
           value={name}
           onChange={(e) => setName(e.target.value)}
           onBlur={() => { onRename(stage.id, name); setEditing(false); }}
@@ -40,17 +40,17 @@ function SortableStageRow({ stage, isCurrentStage, hasHistory, onRename, onDelet
         />
       ) : (
         <span
-          className={`flex-1 text-sm ${isCurrentStage ? "font-semibold text-[#818cf8]" : "text-[#9090b8]"} cursor-text`}
+          className={`flex-1 text-sm ${isCurrentStage ? "font-semibold text-[#60a5fa]" : "text-[#a1a1aa]"} cursor-text`}
           onClick={() => setEditing(true)}
         >
           {stage.name}
-          {isCurrentStage && <span className="ml-1 text-xs text-[#818cf8]">(현재)</span>}
+          {isCurrentStage && <span className="ml-1 text-xs text-[#60a5fa]">(현재)</span>}
         </span>
       )}
       <button
         onClick={() => canDelete && onDelete(stage.id)}
         disabled={!canDelete}
-        className={`text-xs px-2 py-0.5 rounded ${canDelete ? "text-[#5a5a80] hover:text-[#ff5c5c]" : "text-[#33334a] cursor-not-allowed"}`}
+        className={`text-xs px-2 py-0.5 rounded ${canDelete ? "text-[#52525b] hover:text-[#ef4444]" : "text-[rgba(255,255,255,0.10)] cursor-not-allowed"}`}
         title={isCurrentStage ? "현재 단계는 삭제 불가" : hasHistory ? "이력 있는 단계는 삭제 불가" : "삭제"}
       >
         삭제
@@ -190,8 +190,8 @@ export default function StageEditModal({
             enter="ease-out duration-200" enterFrom="opacity-0 scale-95" enterTo="opacity-100 scale-100"
             leave="ease-in duration-150" leaveFrom="opacity-100 scale-100" leaveTo="opacity-0 scale-95"
           >
-            <DialogPanel className="w-full max-w-sm bg-[#16161f] rounded-xl shadow-xl p-6">
-              <DialogTitle className="text-lg font-semibold text-[#f0f0fa] mb-4">단계 편집</DialogTitle>
+            <DialogPanel className="w-full max-w-sm bg-[#0e0e14] rounded-xl shadow-xl p-6">
+              <DialogTitle className="text-lg font-semibold text-[#f4f4f5] mb-4">단계 편집</DialogTitle>
               <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                 <SortableContext items={stages.map((s) => s.id)} strategy={verticalListSortingStrategy}>
                   <div className="flex flex-col gap-2 mb-4 max-h-64 overflow-y-auto">
@@ -210,39 +210,39 @@ export default function StageEditModal({
               </DndContext>
               <div className="flex gap-2 mb-4">
                 <input
-                  className="flex-1 border border-[#33334a] bg-[#11111c] text-[#f0f0fa] rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#818cf8]"
+                  className="flex-1 border border-[rgba(255,255,255,0.10)] bg-[rgba(255,255,255,0.04)] text-[#f4f4f5] rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#60a5fa]"
                   placeholder="새 단계 이름"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") handleAddStage(); }}
                 />
-                <button onClick={handleAddStage} className="px-3 py-1.5 text-sm bg-[rgba(79,70,229,0.15)] text-[#818cf8] rounded-lg hover:bg-[rgba(79,70,229,0.25)]">
+                <button onClick={handleAddStage} className="px-3 py-1.5 text-sm bg-[rgba(96,165,250,0.10)] text-[#60a5fa] rounded-lg hover:bg-[rgba(96,165,250,0.20)]">
                   + 추가
                 </button>
               </div>
               <div className="flex justify-end gap-3">
-                <button onClick={onClose} className="px-4 py-2 text-sm text-[#7070a0] hover:bg-[#1e1e2e] rounded-lg">
+                <button onClick={onClose} className="px-4 py-2 text-sm text-[#71717a] hover:bg-[rgba(255,255,255,0.04)] rounded-lg">
                   취소
                 </button>
                 <button
                   onClick={handleSave}
                   disabled={isSaving}
-                  className="px-4 py-2 text-sm bg-[#4f46e5] text-white rounded-lg hover:bg-[#4338ca] disabled:opacity-50"
+                  className="px-4 py-2 text-sm bg-[#3b82f6] text-white rounded-lg hover:bg-[#2563eb] disabled:opacity-50"
                 >
                   {isSaving ? "저장 중..." : "저장"}
                 </button>
               </div>
               {deleteConfirm && (
                 <div className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-black/60">
-                  <div className="bg-[#16161f] rounded-xl shadow-2xl border border-[#25253a] p-6 max-w-xs w-full mx-auto mt-32">
-                    <p className="text-sm font-semibold text-[#f0f0fa] mb-2">단계 삭제</p>
-                    <p className="text-sm text-[#9090b8] mb-4">
+                  <div className="bg-[#0e0e14] rounded-xl shadow-2xl border border-[rgba(255,255,255,0.08)] p-6 max-w-xs w-full mx-auto mt-32">
+                    <p className="text-sm font-semibold text-[#f4f4f5] mb-2">단계 삭제</p>
+                    <p className="text-sm text-[#a1a1aa] mb-4">
                       <span className="font-medium">"{deleteConfirm.name}"</span> 단계의 노트도 함께 삭제됩니다. 계속할까요?
                     </p>
                     <div className="flex justify-end gap-2">
                       <button
                         onClick={() => setDeleteConfirm(null)}
-                        className="px-3 py-1.5 text-sm text-[#7070a0] hover:bg-[#1e1e2e] rounded-lg"
+                        className="px-3 py-1.5 text-sm text-[#71717a] hover:bg-[rgba(255,255,255,0.04)] rounded-lg"
                       >
                         취소
                       </button>
@@ -251,7 +251,7 @@ export default function StageEditModal({
                           setStages((prev) => prev.filter((s) => s.id !== deleteConfirm.id));
                           setDeleteConfirm(null);
                         }}
-                        className="px-3 py-1.5 text-sm bg-[#ff5c5c] text-white rounded-lg hover:bg-[rgba(255,92,92,0.85)]"
+                        className="px-3 py-1.5 text-sm bg-[#ef4444] text-white rounded-lg hover:bg-[#dc2626]"
                       >
                         삭제
                       </button>

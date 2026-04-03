@@ -34,7 +34,7 @@ export default function ApplicationDetailPage() {
 
   useEffect(() => { fetchApplication(); }, [fetchApplication]);
 
-  if (isLoading) return <div className="p-6 text-center text-[#7070a0]">불러오는 중...</div>;
+  if (isLoading) return <div className="p-6 text-center text-[#52525b]">불러오는 중...</div>;
   if (!application) return null;
 
   const stages = application.stages ?? [];
@@ -56,64 +56,67 @@ export default function ApplicationDetailPage() {
   };
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
-      {/* 헤더 */}
-      <div className="flex items-start justify-between mb-8">
-        <div>
-          <button
-            onClick={() => navigate(-1)}
-            className="text-sm text-[#5a5a80] hover:text-[#9090b8] mb-2 flex items-center gap-1"
-          >
-            ← 목록으로
-          </button>
-          <h1 className="text-2xl font-bold text-[#f0f0fa]">{application.company_name}</h1>
-          <p className="text-[#9090b8] mt-0.5">{application.position}</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <StageBadge
-            label={application.current_stage_name ?? "—"}
-            status={application.status}
-            className="text-sm px-3 py-1"
-          />
-          <button
-            onClick={() => setStageEditOpen(true)}
-            className="text-sm text-[#5a5a80] hover:text-[#818cf8] border border-[#33334a] hover:border-[#4f46e5] px-3 py-1 rounded-lg transition-colors"
-          >
-            단계 편집
-          </button>
-        </div>
-      </div>
+    <div className="relative p-6 max-w-5xl mx-auto">
+      {/* Ambient blob */}
+      <div
+        className="absolute top-0 right-16 w-40 h-40 rounded-full bg-[rgba(96,165,250,0.05)] pointer-events-none"
+        style={{ filter: "blur(60px)", zIndex: 0 }}
+      />
 
-      {/* 본문 */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* 왼쪽: 타임라인 + 공통 메모 */}
-        <div className="lg:col-span-1 flex flex-col gap-6">
-          <StageTimeline
-            application={application}
-            onTransition={fetchApplication}
-            selectedStageId={selectedStageId}
-            onStageSelect={setSelectedStageId}
-          />
-          <CommonNotesPanel
-            applicationId={application.id}
-            initialValue={application.notes}
-          />
-        </div>
-
-        {/* 오른쪽: 단계 노트 */}
-        <div className="lg:col-span-2">
-          {selectedStage ? (
-            <StageNotesPanel
-              key={selectedStage.id}
-              stage={selectedStage}
-              applicationId={application.id}
-              onSaved={handleStageNoteSaved}
+      <div className="relative" style={{ zIndex: 1 }}>
+        <div className="flex items-start justify-between mb-8">
+          <div>
+            <button
+              onClick={() => navigate(-1)}
+              className="text-sm text-[#52525b] hover:text-[#a1a1aa] mb-2 flex items-center gap-1 transition-colors"
+            >
+              ← 목록으로
+            </button>
+            <h1 className="text-2xl font-bold text-[#f4f4f5]">{application.company_name}</h1>
+            <p className="text-[#a1a1aa] mt-0.5">{application.position}</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <StageBadge
+              label={application.current_stage_name ?? "—"}
+              status={application.status}
+              className="text-sm px-3 py-1"
             />
-          ) : (
-            <div className="bg-[#13131f] rounded-xl border border-[#1e1e2e] p-8 text-center text-[#5a5a80] text-sm">
-              단계를 선택하면 노트를 작성할 수 있어요
-            </div>
-          )}
+            <button
+              onClick={() => setStageEditOpen(true)}
+              className="text-sm text-[#52525b] hover:text-[#60a5fa] border border-[rgba(255,255,255,0.08)] hover:border-[rgba(96,165,250,0.30)] px-3 py-1 rounded-lg transition-colors"
+            >
+              단계 편집
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-1 flex flex-col gap-6">
+            <StageTimeline
+              application={application}
+              onTransition={fetchApplication}
+              selectedStageId={selectedStageId}
+              onStageSelect={setSelectedStageId}
+            />
+            <CommonNotesPanel
+              applicationId={application.id}
+              initialValue={application.notes}
+            />
+          </div>
+          <div className="lg:col-span-2">
+            {selectedStage ? (
+              <StageNotesPanel
+                key={selectedStage.id}
+                stage={selectedStage}
+                applicationId={application.id}
+                onSaved={handleStageNoteSaved}
+              />
+            ) : (
+              <div className="bg-[rgba(255,255,255,0.02)] rounded-xl border border-[rgba(255,255,255,0.06)] p-8 text-center text-[#3f3f46] text-sm">
+                단계를 선택하면 노트를 작성할 수 있어요
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
