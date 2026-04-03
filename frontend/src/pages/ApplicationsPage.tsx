@@ -21,38 +21,31 @@ export default function ApplicationsPage() {
     fetchApplications();
   }, [fetchApplications]);
 
-  const openCreate = () => {
-    setEditTarget(undefined);
-    setFormOpen(true);
-  };
-
-  const openEdit = (app: Application) => {
-    setEditTarget(app);
-    setFormOpen(true);
-  };
+  const openCreate = () => { setEditTarget(undefined); setFormOpen(true); };
+  const openEdit = (app: Application) => { setEditTarget(app); setFormOpen(true); };
 
   return (
     <div className="p-6">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-[#f0f0fa]">지원 현황</h1>
+        <h1 className="text-xl font-bold text-[#f4f4f5]">Applications</h1>
         <button
           onClick={openCreate}
-          className="px-4 py-2 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700 transition-colors"
+          className="px-4 py-2 bg-[#3b82f6] text-white text-sm rounded-lg hover:bg-[#2563eb] transition-colors"
         >
           + 새 지원 추가
         </button>
       </div>
 
       <TabGroup>
-        <TabList className="flex gap-1 bg-[#13131f] p-1 rounded-lg w-fit mb-6">
-          {["칸반", "테이블"].map((label) => (
+        <TabList className="flex gap-1 bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.06)] p-1 rounded-lg w-fit mb-6">
+          {["Kanban", "Table"].map((label) => (
             <Tab
               key={label}
               className={({ selected }: { selected: boolean }) =>
                 `px-4 py-1.5 text-sm rounded-md transition-colors ${
                   selected
-                    ? "bg-[#25253a] text-[#f0f0fa] shadow-sm font-medium"
-                    : "text-[#7070a0] hover:text-[#f0f0fa]"
+                    ? "bg-[rgba(255,255,255,0.07)] text-[#f4f4f5] font-medium"
+                    : "text-[#52525b] hover:text-[#a1a1aa]"
                 }`
               }
             >
@@ -64,14 +57,14 @@ export default function ApplicationsPage() {
         <TabPanels>
           <TabPanel>
             {isLoading ? (
-              <div className="text-center py-16 text-[#7070a0]">불러오는 중...</div>
+              <div className="text-center py-16 text-[#52525b]">불러오는 중...</div>
             ) : (
               <KanbanBoard applications={applications} />
             )}
           </TabPanel>
           <TabPanel>
             {isLoading ? (
-              <div className="text-center py-16 text-[#7070a0]">불러오는 중...</div>
+              <div className="text-center py-16 text-[#52525b]">불러오는 중...</div>
             ) : (
               <ApplicationTable
                 applications={filteredApplications}
