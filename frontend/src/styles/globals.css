@@ -2,15 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --primary: #4F46E5;
-  --accent: #7C3AED;
-}
-
 body {
-  background: #0d0d14;
-  color: #f0f0fa;
+  background: linear-gradient(135deg, #090909 0%, #0c0e14 50%, #090c12 100%);
+  background-attachment: fixed;
+  color: #f4f4f5;
 }
 #root {
-  background: #0d0d14;
+  background: transparent;
 }

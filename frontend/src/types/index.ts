@@ -4,9 +4,9 @@ export type ApplicationStatus = "진행중" | "합격" | "탈락";
 export const APPLICATION_STATUSES: ApplicationStatus[] = ["진행중", "합격", "탈락"];
 
 export const STATUS_COLORS: Record<ApplicationStatus, string> = {
-  진행중: "bg-[rgba(59,158,255,0.2)] text-[#3b9eff]",
-  합격:   "bg-[rgba(16,212,142,0.2)] text-[#10d48e]",
-  탈락:   "bg-[rgba(255,92,92,0.2)] text-[#ff5c5c]",
+  진행중: "bg-[rgba(96,165,250,0.15)] text-[#60a5fa]",
+  합격:   "bg-[rgba(52,211,153,0.15)] text-[#34d399]",
+  탈락:   "bg-[rgba(248,113,113,0.12)] text-[#f87171]",
 };
 
 export interface ApplicationStage {
