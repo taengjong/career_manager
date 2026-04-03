@@ -18,21 +18,33 @@ export default function DashboardPage() {
   }, []);
 
   if (isLoading) {
-    return <div className="p-6 text-center text-[#7070a0]">불러오는 중...</div>;
+    return <div className="p-6 text-center text-[#52525b]">불러오는 중...</div>;
   }
 
   if (!stats) {
-    return <div className="p-6 text-center text-[#7070a0]">데이터를 불러오지 못했습니다</div>;
+    return <div className="p-6 text-center text-[#52525b]">데이터를 불러오지 못했습니다</div>;
   }
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
-      <h1 className="text-2xl font-bold text-[#f0f0fa] mb-6">대시보드</h1>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-1">
-          <StatsCards stats={stats} />
-        </div>
-        <div className="lg:col-span-2 flex flex-col gap-6">
+    <div className="relative p-6 max-w-5xl mx-auto">
+      {/* Ambient glow blobs */}
+      <div
+        className="absolute top-0 right-16 w-64 h-64 rounded-full bg-[rgba(96,165,250,0.07)] pointer-events-none"
+        style={{ filter: "blur(60px)", zIndex: 0 }}
+      />
+      <div
+        className="absolute bottom-0 left-16 w-48 h-48 rounded-full bg-[rgba(52,211,153,0.05)] pointer-events-none"
+        style={{ filter: "blur(60px)", zIndex: 0 }}
+      />
+
+      <div className="relative" style={{ zIndex: 1 }}>
+        <h1 className="text-xl font-bold text-[#f4f4f5] mb-6">Dashboard</h1>
+
+        {/* Row 1: 4 stat cards */}
+        <StatsCards stats={stats} />
+
+        {/* Row 2: upcoming + recent */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
           <UpcomingInterviews interviews={stats.upcoming_interviews} />
           <RecentActivity activity={stats.recent_activity} />
         </div>
