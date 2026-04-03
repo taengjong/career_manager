@@ -21,7 +21,7 @@ export default function Sidebar() {
               `px-3 py-2 rounded-lg text-sm transition-colors ${
                 isActive
                   ? "bg-[rgba(96,165,250,0.10)] text-[#60a5fa] border-l-2 border-[#3b82f6]"
-                  : "text-[#3f3f46] hover:text-[#a1a1aa] hover:bg-[rgba(255,255,255,0.03)]"
+                  : "text-[#71717a] hover:text-[#a1a1aa] hover:bg-[rgba(255,255,255,0.03)]"
               }`
             }
           >

@@ -37,7 +37,7 @@ export default function DashboardPage() {
         style={{ filter: "blur(60px)", zIndex: 0 }}
       />
 
-      <div className="relative" style={{ zIndex: 1 }}>
+      <div className="relative z-10">
         <h1 className="text-xl font-bold text-[#f4f4f5] mb-6">Dashboard</h1>
 
         {/* Row 1: 4 stat cards */}

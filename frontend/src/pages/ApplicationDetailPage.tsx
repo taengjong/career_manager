@@ -63,7 +63,7 @@ export default function ApplicationDetailPage() {
         style={{ filter: "blur(60px)", zIndex: 0 }}
       />
 
-      <div className="relative" style={{ zIndex: 1 }}>
+      <div className="relative z-10">
         <div className="flex items-start justify-between mb-8">
           <div>
             <button
