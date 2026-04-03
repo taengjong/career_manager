@@ -4,10 +4,30 @@ import { useDroppable } from "@dnd-kit/core";
 import type { Application, ApplicationStatus } from "../../types";
 import KanbanCard from "./KanbanCard";
 
-const COLUMN_STYLES: Record<ApplicationStatus, { header: string; bg: string; badge: string }> = {
-  진행중: { header: "text-[#3b9eff]", bg: "bg-[#11111c]", badge: "bg-[rgba(59,158,255,0.2)] text-[#3b9eff] px-2 py-0.5 rounded-full text-xs font-semibold" },
-  합격: { header: "text-[#10d48e]", bg: "bg-[#11111c]", badge: "bg-[rgba(16,212,142,0.2)] text-[#10d48e] px-2 py-0.5 rounded-full text-xs font-semibold" },
-  탈락: { header: "text-[#ff5c5c]", bg: "bg-[#11111c]", badge: "bg-[rgba(255,92,92,0.2)] text-[#ff5c5c] px-2 py-0.5 rounded-full text-xs font-semibold" },
+const COLUMN_STYLES: Record<ApplicationStatus, {
+  column: string;
+  dotColour: string;
+  label: string;
+  badgeBg: string;
+}> = {
+  진행중: {
+    column: "bg-[rgba(96,165,250,0.04)] border-[rgba(96,165,250,0.14)]",
+    dotColour: "#60a5fa",
+    label: "text-[#60a5fa]",
+    badgeBg: "bg-[rgba(96,165,250,0.15)] text-[#60a5fa]",
+  },
+  합격: {
+    column: "bg-[rgba(52,211,153,0.04)] border-[rgba(52,211,153,0.12)]",
+    dotColour: "#34d399",
+    label: "text-[#34d399]",
+    badgeBg: "bg-[rgba(52,211,153,0.15)] text-[#34d399]",
+  },
+  탈락: {
+    column: "bg-[rgba(248,113,113,0.03)] border-[rgba(248,113,113,0.10)]",
+    dotColour: "#f87171",
+    label: "text-[#f87171]",
+    badgeBg: "bg-[rgba(248,113,113,0.12)] text-[#f87171]",
+  },
 };
 
 interface Props {
@@ -19,13 +39,21 @@ interface Props {
 
 export default function KanbanColumn({ status, applications, onEdit, onDelete }: Props) {
   const { setNodeRef } = useDroppable({ id: status });
-  const { header, bg, badge } = COLUMN_STYLES[status];
+  const { column, dotColour, label, badgeBg } = COLUMN_STYLES[status];
 
   return (
-    <div className={`flex flex-col gap-2 min-w-[200px] w-64 rounded-xl p-3 border border-[#1e1e2e] ${bg}`}>
-      <div className="flex items-center justify-between mb-1 border-b border-[#1e1e2e] pb-2">
-        <span className={`text-sm font-semibold ${header}`}>{status}</span>
-        <span className={badge}>{applications.length}</span>
+    <div className={`flex flex-col gap-2 min-w-[200px] w-64 rounded-xl p-3 border ${column}`}>
+      <div className="flex items-center justify-between mb-1 pb-2 border-b border-[rgba(255,255,255,0.06)]">
+        <div className="flex items-center gap-2">
+          <div
+            className="w-[5px] h-[5px] rounded-full"
+            style={{ background: dotColour, boxShadow: `0 0 6px ${dotColour}` }}
+          />
+          <span className={`text-xs font-semibold uppercase tracking-widest ${label}`}>{status}</span>
+        </div>
+        <span className={`text-xs px-1.5 py-0.5 rounded font-semibold ${badgeBg}`}>
+          {applications.length}
+        </span>
       </div>
       <SortableContext items={applications.map((a) => a.id)} strategy={verticalListSortingStrategy}>
         <div ref={setNodeRef} className="flex flex-col gap-2 min-h-[60px]">

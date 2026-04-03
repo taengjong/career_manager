@@ -30,7 +30,7 @@ export default function RejectionModal({ isOpen, companyName, onConfirm, onCance
           enter="ease-out duration-200" enterFrom="opacity-0" enterTo="opacity-100"
           leave="ease-in duration-150" leaveFrom="opacity-100" leaveTo="opacity-0"
         >
-          <div className="fixed inset-0 bg-black/40" />
+          <div className="fixed inset-0 bg-black/60" />
         </TransitionChild>
         <div className="fixed inset-0 flex items-center justify-center p-4">
           <TransitionChild
@@ -38,28 +38,28 @@ export default function RejectionModal({ isOpen, companyName, onConfirm, onCance
             enter="ease-out duration-200" enterFrom="opacity-0 scale-95" enterTo="opacity-100 scale-100"
             leave="ease-in duration-150" leaveFrom="opacity-100 scale-100" leaveTo="opacity-0 scale-95"
           >
-            <DialogPanel className="w-full max-w-sm bg-[#16161f] border border-[#25253a] rounded-xl shadow-xl p-6">
-              <DialogTitle className="text-base font-semibold text-[#f0f0fa] mb-1">
+            <DialogPanel className="w-full max-w-sm bg-[#0e0e14] border border-[rgba(255,255,255,0.08)] rounded-xl shadow-xl p-6">
+              <DialogTitle className="text-base font-semibold text-[#f4f4f5] mb-1">
                 탈락 처리
               </DialogTitle>
-              <p className="text-sm text-[#9090b8] mb-4">{companyName} 지원을 탈락 처리합니다</p>
+              <p className="text-sm text-[#a1a1aa] mb-4">{companyName} 지원을 탈락 처리합니다</p>
               <textarea
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="탈락 사유 (선택)"
                 rows={3}
-                className="w-full border border-[#33334a] bg-[#11111c] text-[#f0f0fa] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 resize-none mb-4"
+                className="w-full border border-[rgba(255,255,255,0.10)] bg-[rgba(255,255,255,0.04)] text-[#f4f4f5] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#f87171] resize-none mb-4"
               />
               <div className="flex justify-end gap-3">
                 <button
                   onClick={handleCancel}
-                  className="px-4 py-2 text-sm text-[#7070a0] hover:bg-[#1e1e2e] rounded-lg"
+                  className="px-4 py-2 text-sm text-[#71717a] hover:bg-[rgba(255,255,255,0.04)] rounded-lg"
                 >
                   취소
                 </button>
                 <button
                   onClick={handleConfirm}
-                  className="px-4 py-2 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+                  className="px-4 py-2 text-sm bg-[#ef4444] text-white rounded-lg hover:bg-[#dc2626] transition-colors"
                 >
                   탈락 처리
                 </button>

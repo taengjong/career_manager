@@ -123,7 +123,6 @@ export default function KanbanBoard({ applications }: Props) {
   );
 }
 
-// Local helper — no new file needed
 function ConfirmDeleteDialog({
   companyName,
   onConfirm,
@@ -134,24 +133,22 @@ function ConfirmDeleteDialog({
   onCancel: () => void;
 }) {
   const [isDeleting, setIsDeleting] = useState(false);
-  // Component is unmounted by onConfirm (sets deletingId=null on both success/error)
-  // so setIsDeleting(false) is intentionally absent
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-      <div className="bg-[#16161f] border border-[#25253a] rounded-xl shadow-lg p-6 w-72">
-        <p className="text-sm text-[#e2e2ef] mb-4">{companyName}을(를) 삭제하시겠습니까?</p>
+      <div className="bg-[#0e0e14] border border-[rgba(255,255,255,0.08)] rounded-xl shadow-lg p-6 w-72">
+        <p className="text-sm text-[#a1a1aa] mb-4">{companyName}을(를) 삭제하시겠습니까?</p>
         <div className="flex justify-end gap-2">
           <button
             onClick={onCancel}
             disabled={isDeleting}
-            className="text-sm text-[#7070a0] hover:bg-[#1e1e2e] rounded-lg px-3 py-1.5 disabled:opacity-50"
+            className="text-sm text-[#71717a] hover:bg-[rgba(255,255,255,0.04)] rounded-lg px-3 py-1.5 disabled:opacity-50"
           >
             취소
           </button>
           <button
             disabled={isDeleting}
             onClick={async () => { setIsDeleting(true); await onConfirm(); }}
-            className="text-sm bg-red-500 text-white px-3 py-1.5 rounded-lg hover:bg-red-600 disabled:opacity-50"
+            className="text-sm bg-[#ef4444] text-white px-3 py-1.5 rounded-lg hover:bg-[#dc2626] disabled:opacity-50"
           >
             {isDeleting ? "삭제 중..." : "삭제"}
           </button>
