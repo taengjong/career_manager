@@ -19,6 +19,7 @@ export default function ApplicationForm({ isOpen, onClose, editTarget }: Props) 
     company_name: editTarget?.company_name ?? "",
     position: editTarget?.position ?? "",
     apply_date: editTarget?.apply_date ?? new Date().toISOString().split("T")[0],
+    deadline_date: editTarget?.deadline_date ?? "",
     job_url: editTarget?.job_url ?? "",
   });
 
@@ -28,6 +29,7 @@ export default function ApplicationForm({ isOpen, onClose, editTarget }: Props) 
         company_name: editTarget?.company_name ?? "",
         position: editTarget?.position ?? "",
         apply_date: editTarget?.apply_date ?? new Date().toISOString().split("T")[0],
+        deadline_date: editTarget?.deadline_date ?? "",
         job_url: editTarget?.job_url ?? "",
       });
       setEditStatus(editTarget?.status ?? "진행중");
@@ -37,11 +39,15 @@ export default function ApplicationForm({ isOpen, onClose, editTarget }: Props) 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const payload = {
+        ...form,
+        deadline_date: form.deadline_date || null,
+      };
       if (editTarget) {
-        await updateApplication(editTarget.id, { ...form, status: editStatus });
+        await updateApplication(editTarget.id, { ...payload, status: editStatus });
         toast.success("수정되었습니다");
       } else {
-        await createApplication(form);
+        await createApplication(payload);
         toast.success("지원 내역이 추가되었습니다");
       }
       onClose();
@@ -85,6 +91,17 @@ export default function ApplicationForm({ isOpen, onClose, editTarget }: Props) 
                 <div>
                   <label className="block text-sm font-medium text-[#a1a1aa] mb-1">지원일 *</label>
                   <input required type="date" className={inputClass} value={form.apply_date} onChange={(e) => setForm({ ...form, apply_date: e.target.value })} />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-[#a1a1aa] mb-1">
+                    서류 마감일 <span className="text-[#52525b] font-normal">(선택)</span>
+                  </label>
+                  <input
+                    type="date"
+                    className={inputClass}
+                    value={form.deadline_date}
+                    onChange={(e) => setForm({ ...form, deadline_date: e.target.value })}
+                  />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-[#a1a1aa] mb-1">공고 URL</label>
