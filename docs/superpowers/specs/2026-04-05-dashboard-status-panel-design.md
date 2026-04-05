@@ -49,11 +49,11 @@ Collect two types of items for 진행중 applications:
 
 **Deadline items** (`type: "deadline"`):
 - Filter: `deadline_date` is not null AND `deadline_date >= today`
-- Fields: `application_id`, `company_name`, `position`, `date = deadline_date`, `days_until = (deadline_date - today).days`, `type = "deadline"`
+- Fields: `application_id`, `company_name`, `position`, `stage_name = "서류 마감"`, `date = deadline_date`, `days_until = (deadline_date - today).days`, `type = "deadline"`
 
 **Interview items** (`type: "interview"`):
 - Filter: current stage name contains `"면접"` AND latest `StageHistory.entered_at` for that stage `>= today`
-- Fields: `application_id`, `company_name`, `position`, `date = entered_at`, `days_until = (entered_at - today).days`, `type = "interview"`
+- Fields: `application_id`, `company_name`, `position`, `stage_name = current stage name`, `date = entered_at`, `days_until = (entered_at - today).days`, `type = "interview"`
 
 Sort combined list by `date` ascending. No date-range limit (show all future events).
 
@@ -86,6 +86,7 @@ export interface DashboardStats {
     application_id: number;
     company_name: string;
     position: string;
+    stage_name: string;   // "서류 마감" for deadline, current stage name for interview
     date: string;
     days_until: number;
   }[];
@@ -163,6 +164,7 @@ No logic change. Only layout change: it now renders at full width inside Row 3 (
 | `backend/alembic/` or migration script | Add `deadline_date` column to DB |
 | `backend/app/crud/applications.py` | Replace `upcoming_interviews` with `upcoming_events`, add `awaiting_results` |
 | `frontend/src/types/index.ts` | Update `DashboardStats` type |
+| `frontend/src/components/dashboard/UpcomingInterviews.tsx` | Delete (replaced by UpcomingEvents) |
 | `frontend/src/components/dashboard/UpcomingEvents.tsx` | New component (replaces UpcomingInterviews) |
 | `frontend/src/components/dashboard/AwaitingResults.tsx` | New component |
 | `frontend/src/pages/DashboardPage.tsx` | Three-row layout |
