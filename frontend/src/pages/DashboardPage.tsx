@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { api } from "../api/applications";
 import type { DashboardStats } from "../types";
 import StatsCards from "../components/dashboard/StatsCards";
-import UpcomingInterviews from "../components/dashboard/UpcomingInterviews";
+import UpcomingEvents from "../components/dashboard/UpcomingEvents";
+import AwaitingResults from "../components/dashboard/AwaitingResults";
 import RecentActivity from "../components/dashboard/RecentActivity";
 
 export default function DashboardPage() {
@@ -43,9 +44,14 @@ export default function DashboardPage() {
         {/* Row 1: 4 stat cards */}
         <StatsCards stats={stats} />
 
-        {/* Row 2: upcoming + recent */}
+        {/* Row 2: upcoming events + awaiting results */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
-          <UpcomingInterviews interviews={stats.upcoming_interviews} />
+          <UpcomingEvents events={stats.upcoming_events} />
+          <AwaitingResults results={stats.awaiting_results} />
+        </div>
+
+        {/* Row 3: recent activity full-width */}
+        <div className="mt-4">
           <RecentActivity activity={stats.recent_activity} />
         </div>
       </div>
