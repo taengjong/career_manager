@@ -10,6 +10,7 @@ class ApplicationCreate(BaseModel):
     company_name: str
     position: str
     apply_date: date
+    deadline_date: date | None = None
     job_url: str | None = None
 
 
@@ -17,6 +18,7 @@ class ApplicationUpdate(BaseModel):
     company_name: str | None = None
     position: str | None = None
     apply_date: date | None = None
+    deadline_date: date | None = None
     job_url: str | None = None
     status: str | None = None
     rejection_reason: str | None = None
@@ -33,6 +35,7 @@ class ApplicationOut(BaseModel):
     company_name: str
     position: str
     apply_date: date
+    deadline_date: date | None
     current_stage_id: int | None
     current_stage_name: str | None
     status: str

@@ -54,12 +54,21 @@ def _run_notes_migration(db: Session) -> None:
     db.commit()
 
 
+def _run_deadline_date_migration(db: Session) -> None:
+    """Idempotent: add deadline_date column to applications if missing."""
+    apps_cols = [r[1] for r in db.execute(text("PRAGMA table_info(applications)")).fetchall()]
+    if "deadline_date" not in apps_cols:
+        db.execute(text("ALTER TABLE applications ADD COLUMN deadline_date DATE"))
+        db.commit()
+
+
 def run_migration(db: Session) -> None:
     """Idempotent: skips data migration if stage_id already exists, but always cleans up old columns."""
     if _stage_id_column_exists(db):
         # Data already migrated — but old TEXT columns may still exist if migration was interrupted
         _drop_old_stage_columns(db)
         _run_notes_migration(db)
+        _run_deadline_date_migration(db)
         return
 
     print("[migration] Starting flexible-stages migration...")
@@ -122,4 +131,5 @@ def run_migration(db: Session) -> None:
     _drop_old_stage_columns(db)
 
     _run_notes_migration(db)
+    _run_deadline_date_migration(db)
     print("[migration] Done.")

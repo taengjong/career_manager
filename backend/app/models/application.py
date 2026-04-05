@@ -18,6 +18,7 @@ class Application(Base):
     company_name: Mapped[str] = mapped_column(String)
     position: Mapped[str] = mapped_column(String)
     apply_date: Mapped[date] = mapped_column(Date)
+    deadline_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     current_stage_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("application_stages.id", use_alter=True, name="fk_current_stage"), nullable=True
     )
