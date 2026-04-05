@@ -32,6 +32,7 @@ export interface Application {
   company_name: string;
   position: string;
   apply_date: string;
+  deadline_date: string | null;
   current_stage_id: number | null;
   current_stage_name: string | null;
   status: ApplicationStatus;
@@ -72,11 +73,22 @@ export interface StatusUpdate {
 export interface DashboardStats {
   total: number;
   by_status: Record<ApplicationStatus, number>;
-  upcoming_interviews: {
+  upcoming_events: {
+    type: "deadline" | "interview";
     application_id: number;
     company_name: string;
     position: string;
-    interview_date: string;
+    stage_name: string;
+    date: string;
+    days_until: number;
+  }[];
+  awaiting_results: {
+    application_id: number;
+    company_name: string;
+    position: string;
+    stage_name: string;
+    entered_at: string;
+    days_elapsed: number;
   }[];
   recent_activity: {
     application_id: number;
