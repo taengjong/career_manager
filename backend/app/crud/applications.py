@@ -1,5 +1,5 @@
 # backend/app/crud/applications.py
-from datetime import date, timedelta
+from datetime import date
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, func
 from app.models.application import Application, APPLICATION_STATUSES
@@ -151,9 +151,31 @@ def get_dashboard_stats(db: Session) -> dict:
         by_status[status] = count
 
     today = date.today()
-    cutoff = today + timedelta(days=14)
 
-    # upcoming_interviews: status=진행중 + current stage name contains '면접'
+    # ── upcoming_events ────────────────────────────────────────────────────────
+    # 1. Deadline items: 진행중 apps with a future deadline_date
+    deadline_apps = (
+        db.query(Application)
+        .filter(Application.status == "진행중")
+        .filter(Application.deadline_date != None)  # noqa: E711
+        .filter(Application.deadline_date >= today)
+        .all()
+    )
+    upcoming_events = []
+    for a in deadline_apps:
+        days_until = (a.deadline_date - today).days
+        upcoming_events.append({
+            "type": "deadline",
+            "application_id": a.id,
+            "company_name": a.company_name,
+            "position": a.position,
+            "stage_name": "서류 마감",
+            "date": a.deadline_date.isoformat(),
+            "days_until": days_until,
+        })
+
+    # 2. Interview items: 진행중 apps whose current stage name contains "면접"
+    #    and whose latest StageHistory.entered_at for that stage is >= today
     interview_apps = (
         db.query(Application)
         .join(ApplicationStage, Application.current_stage_id == ApplicationStage.id)
@@ -161,7 +183,6 @@ def get_dashboard_stats(db: Session) -> dict:
         .filter(ApplicationStage.name.like("%면접%"))
         .all()
     )
-    upcoming = []
     for a in interview_apps:
         latest_history = (
             db.query(StageHistory)
@@ -172,15 +193,54 @@ def get_dashboard_stats(db: Session) -> dict:
             .order_by(StageHistory.entered_at.desc())
             .first()
         )
-        if latest_history and today <= latest_history.entered_at <= cutoff:
-            upcoming.append({
+        if latest_history and latest_history.entered_at >= today:
+            days_until = (latest_history.entered_at - today).days
+            upcoming_events.append({
+                "type": "interview",
                 "application_id": a.id,
                 "company_name": a.company_name,
                 "position": a.position,
-                "interview_date": latest_history.entered_at.isoformat(),
+                "stage_name": a.current_stage.name,
+                "date": latest_history.entered_at.isoformat(),
+                "days_until": days_until,
             })
-    upcoming.sort(key=lambda x: x["interview_date"])
 
+    upcoming_events.sort(key=lambda x: x["date"])
+
+    # ── awaiting_results ───────────────────────────────────────────────────────
+    # 진행중 apps where the current stage's latest entered_at is strictly before today
+    active_apps = (
+        db.query(Application)
+        .join(ApplicationStage, Application.current_stage_id == ApplicationStage.id)
+        .filter(Application.status == "진행중")
+        .all()
+    )
+    awaiting_results = []
+    for a in active_apps:
+        latest_history = (
+            db.query(StageHistory)
+            .filter(
+                StageHistory.application_id == a.id,
+                StageHistory.stage_id == a.current_stage_id,
+            )
+            .order_by(StageHistory.entered_at.desc())
+            .first()
+        )
+        if latest_history and latest_history.entered_at < today:
+            days_elapsed = (today - latest_history.entered_at).days
+            awaiting_results.append({
+                "application_id": a.id,
+                "company_name": a.company_name,
+                "position": a.position,
+                "stage_name": a.current_stage.name,
+                "entered_at": latest_history.entered_at.isoformat(),
+                "days_elapsed": days_elapsed,
+            })
+
+    awaiting_results.sort(key=lambda x: x["days_elapsed"], reverse=True)
+    awaiting_results = awaiting_results[:5]
+
+    # ── recent_activity ────────────────────────────────────────────────────────
     recent_histories = (
         db.query(StageHistory)
         .join(Application)
@@ -201,6 +261,7 @@ def get_dashboard_stats(db: Session) -> dict:
     return {
         "total": total,
         "by_status": by_status,
-        "upcoming_interviews": upcoming,
+        "upcoming_events": upcoming_events,
+        "awaiting_results": awaiting_results,
         "recent_activity": recent_activity,
     }
