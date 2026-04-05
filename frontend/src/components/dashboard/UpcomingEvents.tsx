@@ -6,6 +6,16 @@ interface Props {
   events: DashboardStats["upcoming_events"];
 }
 
+const TYPE_BADGE: Record<"deadline" | "interview", string> = {
+  deadline: "bg-[rgba(248,113,113,0.12)] text-[#f87171]",
+  interview: "bg-[rgba(96,165,250,0.15)] text-[#60a5fa]",
+};
+
+const TYPE_LABEL: Record<"deadline" | "interview", string> = {
+  deadline: "마감",
+  interview: "면접",
+};
+
 export default function UpcomingEvents({ events }: Props) {
   const navigate = useNavigate();
   return (
@@ -32,8 +42,8 @@ export default function UpcomingEvents({ events }: Props) {
                   <span className="text-[#a1a1aa]"> — {item.stage_name}</span>
                 </p>
               </div>
-              <span className="text-xs text-[#52525b] shrink-0">
-                {item.date.slice(5).replace("-", "/")}
+              <span className={`text-xs px-1.5 py-0.5 rounded shrink-0 ${TYPE_BADGE[item.type]}`}>
+                {TYPE_LABEL[item.type]}
               </span>
             </li>
           ))}

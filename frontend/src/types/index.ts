@@ -50,6 +50,7 @@ export interface ApplicationCreate {
   company_name: string;
   position: string;
   apply_date: string;
+  deadline_date?: string | null;
   job_url?: string;
 }
 
