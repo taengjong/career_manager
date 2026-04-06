@@ -15,6 +15,8 @@ export default function Sidebar() {
     setLoading(true);
     try {
       await client.delete("/admin/reset");
+      setShowConfirm(false);
+      setLoading(false);
       window.location.reload();
     } catch {
       alert("초기화에 실패했습니다.");
@@ -60,6 +62,8 @@ export default function Sidebar() {
         <div
           className="fixed inset-0 bg-black/60 flex items-center justify-center z-50"
           onClick={() => setShowConfirm(false)}
+          onKeyDown={(e) => e.key === "Escape" && setShowConfirm(false)}
+          tabIndex={-1}
         >
           <div
             className="bg-[#0c0e14] border border-[rgba(255,255,255,0.08)] rounded-xl p-6 w-80"
@@ -71,6 +75,7 @@ export default function Sidebar() {
             </p>
             <div className="flex gap-2 justify-end">
               <button
+                autoFocus
                 onClick={() => setShowConfirm(false)}
                 className="px-4 py-2 text-xs text-[#71717a] hover:text-[#a1a1aa] transition-colors"
               >
