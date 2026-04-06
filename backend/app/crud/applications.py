@@ -223,7 +223,7 @@ def get_dashboard_stats(db: Session) -> dict:
                 StageHistory.application_id == a.id,
                 StageHistory.stage_id == a.current_stage_id,
             )
-            .order_by(StageHistory.entered_at.desc())
+            .order_by(StageHistory.id.desc())
             .first()
         )
         if latest_history and latest_history.entered_at < today:
