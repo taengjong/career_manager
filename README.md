@@ -4,6 +4,16 @@
 
 ---
 
+## 스크린샷
+
+### 대시보드
+![Dashboard](dashboard.png)
+
+### 지원 현황
+![Applications](application.png)
+
+---
+
 ## 실행 방법
 
 백엔드와 프론트엔드를 **각각 다른 터미널**에서 실행한다.
