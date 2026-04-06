@@ -13,4 +13,5 @@ def reset_all_data(db: Session = Depends(get_db)):
     db.execute(text("DELETE FROM application_stages"))
     db.execute(text("DELETE FROM applications"))
     db.commit()
+    db.expire_all()
     return {"ok": True}
